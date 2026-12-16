@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
+import Layout from './components/Layout'
 import Login from './pages/Login'
 import Caronas from './pages/Caronas'
+import Pedidos from './pages/Pedidos'
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
@@ -18,5 +21,15 @@ export default function App() {
   }, [])
 
   if (carregando) return <p style={{ padding: 20 }}>Carregando...</p>
-  return session ? <Caronas /> : <Login />
+  if (!session) return <Login />
+
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/caronas" element={<Caronas />} />
+        <Route path="/pedir" element={<Pedidos />} />
+        <Route path="*" element={<Navigate to="/caronas" replace />} />
+      </Route>
+    </Routes>
+  )
 }

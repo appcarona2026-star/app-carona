@@ -61,12 +61,9 @@ export default function Caronas() {
     carregar()
   }
 
-  return (
+   return (
     <main style={{ maxWidth: 480, margin: '0 auto', padding: 20 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h1 style={{ margin: 0 }}>Caronas</h1>
-        <button style={botao} onClick={() => supabase.auth.signOut()}>Sair</button>
-      </div>
+      <h1 style={{ margin: 0 }}>Caronas</h1>
 
       <button
         style={{ ...botao, background: '#8a6414', color: '#fff', margin: '16px 0' }}
