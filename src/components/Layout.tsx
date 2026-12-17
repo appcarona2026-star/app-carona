@@ -49,6 +49,7 @@ export default function Layout() {
       <nav style={{ position: 'fixed', left: 0, right: 0, bottom: 0, background: '#fff', borderTop: '1px solid #ddd7ca', display: 'flex', gap: 6, padding: 8 }}>
         <NavLink to="/caronas" style={aba}>Caronas</NavLink>
         <NavLink to="/pedir" style={aba}>Pedir</NavLink>
+        git add .<NavLink to="/celulas" style={aba}>Células</NavLink>
         <NavLink to="/perfil" style={aba}>Perfil</NavLink>
       </nav>
     </div>

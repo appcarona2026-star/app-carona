@@ -6,6 +6,7 @@ import Layout from './components/Layout'
 import Login from './pages/Login'
 import Caronas from './pages/Caronas'
 import Pedidos from './pages/Pedidos'
+import Celulas from './pages/Celulas'
 import Perfil from './pages/Perfil'
 
 export default function App() {
@@ -29,6 +30,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/caronas" element={<Caronas />} />
         <Route path="/pedir" element={<Pedidos />} />
+        <Route path="/celulas" element={<Celulas />} />
         <Route path="/perfil" element={<Perfil />} />
         <Route path="*" element={<Navigate to="/caronas" replace />} />
       </Route>
