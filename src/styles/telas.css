@@ -1,0 +1,81 @@
+/* TELAS: estilos de partes específicas (cabeçalho, menu, versículo, mapa, perfil, login). */
+
+/* Cabeçalho */
+.cabecalho {
+  background: var(--cor-cabecalho);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  border-bottom: 2px solid var(--cor-cabecalho-detalhe);
+}
+.cabecalho-logo { height: 52px; border-radius: 4px; }
+.cabecalho-titulo { color: var(--cor-cabecalho-texto); font-weight: 800; flex: 1; }
+.cabecalho-foto {
+  width: 40px; height: 40px; border-radius: 50%; object-fit: cover;
+  border: 2px solid var(--cor-cabecalho-detalhe);
+}
+.cabecalho-sair {
+  padding: 8px 12px; font-size: 14px; border-radius: 8px;
+  border: 1px solid var(--cor-cabecalho-detalhe);
+  background: transparent; color: var(--cor-cabecalho-texto); cursor: pointer;
+}
+.conteudo { padding-bottom: 90px; }
+
+/* Menu inferior */
+.menu-inferior {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  background: var(--cor-cartao);
+  border-top: 1px solid var(--cor-borda);
+  display: flex; gap: 6px; padding: 8px;
+}
+.menu-aba {
+  flex: 1; text-align: center; padding: 12px 4px;
+  text-decoration: none; font-weight: 700;
+  color: var(--cor-texto); background: transparent; border-radius: var(--raio);
+}
+.menu-aba.ativa { color: var(--cor-sobre-principal); background: var(--cor-principal); }
+
+/* Versículo */
+.versiculo-fundo {
+  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px; z-index: 20;
+}
+.versiculo-caixa {
+  background: var(--cor-cartao); border-radius: 18px; padding: 24px;
+  max-width: 420px; width: 100%; text-align: center;
+}
+.versiculo-texto { font-size: 20px; font-weight: 600; line-height: 1.5; margin: 0 0 10px; }
+.versiculo-ref { color: var(--cor-suave); margin: 0 0 18px; }
+.versiculo-botao {
+  padding: 12px 18px; font-size: 16px; border-radius: var(--raio); border: 0;
+  background: var(--cor-principal); color: var(--cor-sobre-principal);
+  font-weight: 700; cursor: pointer;
+}
+
+/* Mapa das células */
+.mapa-caixa {
+  isolation: isolate; border-radius: var(--raio-cartao); overflow: hidden;
+  border: 1px solid var(--cor-borda); margin-bottom: 16px;
+}
+.mapa { height: 280px; }
+
+/* Perfil */
+.perfil-bloco { margin: 16px 0; }
+.perfil-foto {
+  width: 96px; height: 96px; border-radius: 50%; object-fit: cover;
+  border: 2px solid var(--cor-borda); display: block;
+}
+.perfil-inicial {
+  background: var(--cor-borda); display: flex; align-items: center;
+  justify-content: center; font-size: 32px; border: 0;
+}
+.perfil-trocar { display: block; margin-top: 10px; }
+.perfil-trocar input { display: block; margin-top: 6px; }
+
+/* Login */
+.link-troca {
+  background: none; border: 0; color: var(--cor-principal);
+  font-size: 16px; cursor: pointer;
+}

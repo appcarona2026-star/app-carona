@@ -39,36 +39,33 @@ export default function Login() {
     setEnviando(false)
   }
 
-  const campo = { display: 'block', width: '100%', padding: 12, margin: '6px 0 14px', borderRadius: 10, border: '1px solid #ccc', fontSize: 16, boxSizing: 'border-box' as const }
-
   return (
-    <main style={{ maxWidth: 420, margin: '0 auto', padding: 20 }}>
+    <main className="pagina pagina-estreita">
       <h1>Carona da Igreja</h1>
       <p>{modo === 'entrar' ? 'Entre na sua conta.' : 'Crie sua conta.'}</p>
       <form onSubmit={enviar}>
         {modo === 'cadastrar' && (
           <>
             <label>Nome completo
-              <input style={campo} value={nome} onChange={(e) => setNome(e.target.value)} />
+              <input className="campo" value={nome} onChange={(e) => setNome(e.target.value)} />
             </label>
             <label>WhatsApp (com DDD)
-              <input style={campo} type="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} />
+              <input className="campo" type="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} />
             </label>
           </>
         )}
         <label>E-mail
-          <input style={campo} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <input className="campo" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </label>
         <label>Senha
-          <input style={campo} type="password" value={senha} onChange={(e) => setSenha(e.target.value)} required minLength={6} />
+          <input className="campo" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} required minLength={6} />
         </label>
-        {erro && <p role="alert" style={{ color: '#b00020' }}>{erro}</p>}
-        <button disabled={enviando} style={{ ...campo, background: '#8a6414', color: '#fff', border: 0, fontWeight: 700 }}>
+        {erro && <p role="alert" className="erro">{erro}</p>}
+        <button disabled={enviando} className="botao botao-principal botao-largo">
           {enviando ? 'Aguarde...' : modo === 'entrar' ? 'Entrar' : 'Criar conta'}
         </button>
       </form>
-      <button onClick={() => { setModo(modo === 'entrar' ? 'cadastrar' : 'entrar'); setErro('') }}
-        style={{ background: 'none', border: 0, color: '#8a6414', fontSize: 16, cursor: 'pointer' }}>
+      <button className="link-troca" onClick={() => { setModo(modo === 'entrar' ? 'cadastrar' : 'entrar'); setErro('') }}>
         {modo === 'entrar' ? 'Ainda não tenho conta' : 'Já tenho conta'}
       </button>
     </main>

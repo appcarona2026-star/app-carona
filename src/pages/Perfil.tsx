@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
-const caixa = { display: 'block', width: '100%', padding: 12, margin: '6px 0 14px', borderRadius: 10, border: '1px solid #ccc', fontSize: 16, boxSizing: 'border-box' as const }
-const botao = { padding: '10px 14px', fontSize: 16, borderRadius: 10, border: 0, background: '#8a6414', color: '#fff', fontWeight: 700, cursor: 'pointer' }
-
 function reduzir(arquivo: File): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const img = new Image()
@@ -86,38 +83,36 @@ export default function Perfil() {
   }
 
   return (
-    <main style={{ maxWidth: 480, margin: '0 auto', padding: 20 }}>
-      <h1 style={{ margin: 0 }}>Meu perfil</h1>
+    <main className="pagina">
+      <h1>Meu perfil</h1>
 
-      <div style={{ margin: '16px 0' }}>
+      <div className="perfil-bloco">
         {foto ? (
-          <img src={foto} alt="Sua foto" style={{ width: 96, height: 96, borderRadius: '50%', objectFit: 'cover', border: '2px solid #ddd7ca', display: 'block' }} />
+          <img className="perfil-foto" src={foto} alt="Sua foto" />
         ) : (
-          <div style={{ width: 96, height: 96, borderRadius: '50%', background: '#ddd7ca', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32 }}>
-            {nome.slice(0, 1).toUpperCase()}
-          </div>
+          <div className="perfil-foto perfil-inicial">{nome.slice(0, 1).toUpperCase()}</div>
         )}
-        <label style={{ display: 'block', marginTop: 10 }}>Trocar foto
-          <input type="file" accept="image/*" onChange={trocarFoto} style={{ display: 'block', marginTop: 6 }} />
+        <label className="perfil-trocar">Trocar foto
+          <input type="file" accept="image/*" onChange={trocarFoto} />
         </label>
       </div>
 
       <form onSubmit={salvar}>
         <label>E-mail
-          <input style={{ ...caixa, background: '#eee' }} value={email} disabled />
+          <input className="campo" value={email} disabled />
         </label>
         <label>Nome completo
-          <input style={caixa} value={nome} onChange={(e) => setNome(e.target.value)} required />
+          <input className="campo" value={nome} onChange={(e) => setNome(e.target.value)} required />
         </label>
         <label>WhatsApp (com DDD)
-          <input style={caixa} type="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} required />
+          <input className="campo" type="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} required />
         </label>
         <label>Bairro onde você mora
-          <input style={caixa} value={bairro} onChange={(e) => setBairro(e.target.value)} />
+          <input className="campo" value={bairro} onChange={(e) => setBairro(e.target.value)} />
         </label>
-        {erro && <p role="alert" style={{ color: '#b00020' }}>{erro}</p>}
-        {msg && <p role="status" style={{ color: '#1f8a4c' }}>{msg}</p>}
-        <button style={botao}>Salvar cadastro</button>
+        {erro && <p role="alert" className="erro">{erro}</p>}
+        {msg && <p role="status" className="ok">{msg}</p>}
+        <button className="botao botao-principal">Salvar cadastro</button>
       </form>
     </main>
   )

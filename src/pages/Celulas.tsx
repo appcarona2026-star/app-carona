@@ -17,9 +17,10 @@ type Celula = {
 }
 type Item = Celula & { km: number | null }
 
-const caixa = { display: 'block', width: '100%', padding: 12, margin: '6px 0 10px', borderRadius: 10, border: '1px solid #ccc', fontSize: 16, boxSizing: 'border-box' as const }
-const cartao = { background: '#fff', border: '1px solid #ddd7ca', borderRadius: 14, padding: 14, margin: '0 0 12px' }
-const botao = { padding: '10px 14px', fontSize: 16, borderRadius: 10, border: '1px solid #ddd7ca', background: '#fff', cursor: 'pointer', textDecoration: 'none', color: '#1c1a16', display: 'inline-block' }
+// Cores dos pinos do mapa: vêm do tema (src/styles/tema.css)
+function cor(variavel: string) {
+  return getComputedStyle(document.documentElement).getPropertyValue(variavel).trim()
+}
 
 function distanciaKm(a: [number, number], b: [number, number]) {
   const r = (g: number) => (g * Math.PI) / 180
@@ -71,7 +72,7 @@ export default function Celulas() {
     const grupo = L.layerGroup().addTo(mapa)
     celulas.forEach((c) => {
       if (c.latitude == null || c.longitude == null) return
-      const marcador = L.circleMarker([c.latitude, c.longitude], { radius: 9, color: '#8a6414', fillColor: '#d4a437', fillOpacity: 0.9 })
+      const marcador = L.circleMarker([c.latitude, c.longitude], { radius: 9, color: cor('--cor-pino-celula-borda'), fillColor: cor('--cor-pino-celula'), fillOpacity: 0.9 })
       const texto = document.createElement('div')
       texto.textContent = `${c.nome} · ${c.bairro ?? ''}`
       marcador.bindPopup(texto)
@@ -92,7 +93,7 @@ export default function Celulas() {
     const mapa = mapaRef.current
     if (!mapa) return
     usuarioRef.current?.remove()
-    usuarioRef.current = L.circleMarker(coords, { radius: 9, color: '#1d5fa8', fillColor: '#1d5fa8', fillOpacity: 0.9 })
+    usuarioRef.current = L.circleMarker(coords, { radius: 9, color: cor('--cor-pino-voce'), fillColor: cor('--cor-pino-voce'), fillOpacity: 0.9 })
       .addTo(mapa)
       .bindTooltip('Você')
     const perto = itens[0]
@@ -136,25 +137,25 @@ export default function Celulas() {
   }
 
   return (
-    <main style={{ maxWidth: 480, margin: '0 auto', padding: 20 }}>
-      <h1 style={{ margin: 0 }}>Encontrar célula</h1>
+    <main className="pagina">
+      <h1>Encontrar célula</h1>
       <p>Digite seu endereço e veja a célula mais perto da sua casa.</p>
 
       <form onSubmit={buscarEndereco}>
         <label>Seu endereço
-          <input style={caixa} value={endereco} onChange={(e) => setEndereco(e.target.value)} placeholder="Ex.: Rua Exemplo, 100, Centro" />
+          <input className="campo" value={endereco} onChange={(e) => setEndereco(e.target.value)} placeholder="Ex.: Rua Exemplo, 100, Centro" />
         </label>
-        {erro && <p role="alert" style={{ color: '#b00020' }}>{erro}</p>}
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-          <button disabled={buscando} style={{ ...botao, background: '#8a6414', color: '#fff', border: 0 }}>
+        {erro && <p role="alert" className="erro">{erro}</p>}
+        <div className="acoes acoes-folga">
+          <button disabled={buscando} className="botao botao-principal">
             {buscando ? 'Buscando...' : 'Buscar célula'}
           </button>
-          <button type="button" style={botao} onClick={usarLocalizacao}>Usar minha localização</button>
+          <button type="button" className="botao" onClick={usarLocalizacao}>Usar minha localização</button>
         </div>
       </form>
 
-      <div style={{ isolation: 'isolate', borderRadius: 14, overflow: 'hidden', border: '1px solid #ddd7ca', marginBottom: 16 }}>
-        <div ref={divMapa} style={{ height: 280 }} />
+      <div className="mapa-caixa">
+        <div ref={divMapa} className="mapa" />
       </div>
 
       <h2>{buscou ? 'Células por distância' : 'Todas as células'}</h2>
@@ -162,21 +163,23 @@ export default function Celulas() {
         const tel = (c.telefone_lider ?? '').replace(/\D/g, '')
         const msg = encodeURIComponent(`Olá, ${c.lider}! Encontrei a ${c.nome} pelo app e gostaria de participar.`)
         return (
-          <div key={c.id} style={cartao}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+          <div key={c.id} className="cartao">
+            <div className="linha-topo">
               <strong>{c.nome}</strong>
               {buscou && i === 0 && c.km != null && (
-                <span style={{ background: '#e8c26a', color: '#3a2800', borderRadius: 999, padding: '2px 10px', fontWeight: 700, fontSize: 13 }}>Mais próxima</span>
+                <span className="selo">Mais próxima</span>
               )}
             </div>
             <div>{c.bairro} · {c.dia_semana}, {c.horario}</div>
             <div>Líder: {c.lider}</div>
             {c.endereco && <div>{c.endereco}</div>}
-            {c.km != null && <div style={{ fontWeight: 700 }}>{c.km.toFixed(1).replace('.', ',')} km de você</div>}
+            {c.km != null && <div className="negrito">{c.km.toFixed(1).replace('.', ',')} km de você</div>}
             {tel && (
-              <a style={{ ...botao, background: '#1f8a4c', color: '#fff', border: 0, marginTop: 10 }} href={`https://wa.me/55${tel}?text=${msg}`} target="_blank" rel="noreferrer">
-                Falar com o líder
-              </a>
+              <div className="acoes">
+                <a className="botao botao-whatsapp" href={`https://wa.me/55${tel}?text=${msg}`} target="_blank" rel="noreferrer">
+                  Falar com o líder
+                </a>
+              </div>
             )}
           </div>
         )

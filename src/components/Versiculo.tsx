@@ -37,15 +37,11 @@ export default function Versiculo() {
   const v = VERSICULOS[indice]
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Versículo do dia"
-      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, zIndex: 20 }}>
-      <div style={{ background: '#fff', borderRadius: 18, padding: 24, maxWidth: 420, width: '100%', textAlign: 'center' }}>
-        <p style={{ fontSize: 20, fontWeight: 600, lineHeight: 1.5, margin: '0 0 10px' }}>“{v.texto}”</p>
-        <p style={{ color: '#6b6558', margin: '0 0 18px' }}>{v.ref}</p>
-        <button onClick={() => setIndice(null)}
-          style={{ padding: '12px 18px', fontSize: 16, borderRadius: 10, border: 0, background: '#8a6414', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
-          Amém, vamos lá
-        </button>
+    <div className="versiculo-fundo" role="dialog" aria-modal="true" aria-label="Versículo do dia">
+      <div className="versiculo-caixa">
+        <p className="versiculo-texto">“{v.texto}”</p>
+        <p className="versiculo-ref">{v.ref}</p>
+        <button className="versiculo-botao" onClick={() => setIndice(null)}>Amém, vamos lá</button>
       </div>
     </div>
   )

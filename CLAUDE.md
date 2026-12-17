@@ -14,7 +14,7 @@ Aplicativo web (PWA) para a comunidade da igreja: quem vai de carro oferece vaga
 
 ```
 src/
-  main.tsx            BrowserRouter
+  main.tsx            BrowserRouter e importação dos estilos
   App.tsx             sessão do Supabase + rotas
   lib/supabase.ts     cliente Supabase (lê as chaves de variáveis de ambiente)
   components/
@@ -27,6 +27,10 @@ src/
     Celulas.tsx       mapa e busca da célula mais próxima
     Perfil.tsx        dados e foto de perfil
   data/versiculos.ts  lista de versículos
+  styles/
+    tema.css          cores, fonte e medidas (mudar aqui muda o app todo)
+    base.css          cartões, campos, botões, avisos
+    telas.css         cabeçalho, menu, versículo, mapa, perfil, login
 vercel.json           reescreve todas as rotas para index.html
 ```
 
@@ -69,6 +73,17 @@ Criar `.env.local` na raiz com as duas variáveis acima (pedir os valores a quem
 - Interface em português do Brasil, simples, pensada para celular.
 - Identidade visual: preto e dourado (logo da igreja no header).
 - Versículo ao abrir o app, sem repetir para o mesmo usuário, até acabar a lista.
+
+## Divisão de trabalho
+
+- Design e aparência: pasta `src/styles` e imagens em `src/assets`. Quem cuida do design altera somente CSS e imagens, sem mudar lógica, nomes de campos ou chamadas ao Supabase.
+- Código e banco: `src/pages`, `src/components`, `src/lib` e SQL. Mudanças na estrutura de uma tela passam por pull request.
+- Cores e medidas ficam em `src/styles/tema.css`. Não colocar estilos nem cores fixas dentro dos arquivos `.tsx` (use `className`). A exceção são as cores dos pinos do mapa, que o código lê das variáveis do tema.
+- Classes novas que servem para várias telas vão em `base.css`; as específicas de uma parte, em `telas.css`.
+
+## Regra de trabalho
+
+Ao concluir cada tarefa, antes do commit, atualize este arquivo com o que mudou (telas, tabelas, decisões e pendências), sem incluir chaves ou senhas.
 
 ## Pendências
 
