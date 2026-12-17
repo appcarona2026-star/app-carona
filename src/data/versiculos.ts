@@ -1,0 +1,18 @@
+export const VERSICULOS = [
+  { texto: "O Senhor é o meu pastor, nada me faltará.", ref: "Salmos 23:1" },
+  { texto: "Um novo mandamento vos dou: Que vos ameis uns aos outros; como eu vos amei a vós, que também vós uns aos outros vos ameis.", ref: "João 13:34" },
+  { texto: "Levai as cargas uns dos outros, e assim cumprireis a lei de Cristo.", ref: "Gálatas 6:2" },
+  { texto: "Posso todas as coisas em Cristo que me fortalece.", ref: "Filipenses 4:13" },
+  { texto: "Vinde a mim, todos os que estais cansados e oprimidos, e eu vos aliviarei.", ref: "Mateus 11:28" },
+  { texto: "Confia no Senhor de todo o teu coração e não te estribes no teu próprio entendimento.", ref: "Provérbios 3:5" },
+  { texto: "Levantarei os meus olhos para os montes, de onde vem o meu socorro. O meu socorro vem do Senhor, que fez os céus e a terra.", ref: "Salmos 121:1-2" },
+  { texto: "Sede hospitaleiros uns para com os outros, sem murmuração.", ref: "1 Pedro 4:9" },
+  { texto: "Alegrei-me quando me disseram: Vamos à casa do Senhor.", ref: "Salmos 122:1" },
+  { texto: "Não temas, porque eu sou contigo; não te assombres, porque eu sou teu Deus; eu te esforço, e te ajudo, e te sustento com a destra da minha justiça.", ref: "Isaías 41:10" },
+  { texto: "Porque aos seus anjos dará ordem a teu respeito, para te guardarem em todos os teus caminhos.", ref: "Salmos 91:11" },
+  { texto: "Agora, pois, permanecem a fé, a esperança e o amor, estes três, mas o maior destes é o amor.", ref: "1 Coríntios 13:13" },
+  { texto: "Antes, sede uns para com os outros benignos, misericordiosos, perdoando-vos uns aos outros, como também Deus vos perdoou em Cristo.", ref: "Efésios 4:32" },
+  { texto: "Entrega o teu caminho ao Senhor; confia nele, e ele o fará.", ref: "Salmos 37:5" },
+  { texto: "A alma generosa será farta, e o que regar também será regado.", ref: "Provérbios 11:25" },
+  { texto: "E não vos esqueçais da beneficência e de repartirdes com os outros, porque, com tais sacrifícios, Deus se agrada.", ref: "Hebreus 13:16" },
+]

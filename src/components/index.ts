@@ -1,0 +1,9 @@
+// Re-exportar todos os componentes para import simplificado
+export { default as Button } from './Button'
+export { default as Card } from './Card'
+export { default as Avatar } from './Avatar'
+export { default as Input } from './Input'
+export { default as Alert } from './Alert'
+export { default as Chip } from './Chip'
+export { default as Layout } from './Layout'
+export { default as Versiculo } from './Versiculo'
