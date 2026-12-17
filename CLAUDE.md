@@ -1,0 +1,80 @@
+# Carona da Igreja
+
+Aplicativo web (PWA) para a comunidade da igreja: quem vai de carro oferece vagas, quem precisa pede carona, e todos podem encontrar a célula mais próxima de casa. Não é um "Uber": não há rastreamento em tempo real nem pagamento. O contato é feito pelo WhatsApp.
+
+## Stack
+
+- React + TypeScript + Vite (pasta raiz do repositório)
+- react-router-dom para as telas
+- Supabase: login (e-mail e senha), banco Postgres com RLS, Storage para fotos
+- Leaflet + OpenStreetMap para o mapa; Nominatim para converter endereço em coordenadas
+- Hospedagem na Vercel (deploy automático a cada push na branch `main`)
+
+## Estrutura
+
+```
+src/
+  main.tsx            BrowserRouter
+  App.tsx             sessão do Supabase + rotas
+  lib/supabase.ts     cliente Supabase (lê as chaves de variáveis de ambiente)
+  components/
+    Layout.tsx        header com logo, foto, menu inferior
+    Versiculo.tsx     janela de versículo ao abrir, sem repetir (tabela versiculos_vistos)
+  pages/
+    Login.tsx         entrar e cadastrar (cria a linha em perfis)
+    Caronas.tsx       lista de vagas e formulário de oferecer carona
+    Pedidos.tsx       pedidos de carona
+    Celulas.tsx       mapa e busca da célula mais próxima
+    Perfil.tsx        dados e foto de perfil
+  data/versiculos.ts  lista de versículos
+vercel.json           reescreve todas as rotas para index.html
+```
+
+## Banco de dados (Supabase)
+
+Tabelas: `perfis`, `caronas`, `pedidos`, `celulas`, `versiculos_vistos`. Bucket de Storage: `fotos`.
+
+- RLS ligada em todas as tabelas. Usuário logado lê tudo (exceto `versiculos_vistos`, que é só do próprio usuário) e só altera o que é dele (`auth.uid()`).
+- Células só são lidas pelo app. O cadastro é feito pelo painel do Supabase ou por importação CSV.
+- Como o acesso automático da API a tabelas novas está desligado, toda tabela nova precisa de `grant ... to authenticated` além das policies.
+- Mudanças de banco devem ser feitas por SQL e guardadas em `supabase/` neste repositório.
+
+## Regras de segurança
+
+- Nunca commitar `.env.local`. Ele tem `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
+- Só a chave pública (anon/publishable) vai no app. Nunca usar a chave `service_role` ou `secret` no código, na Vercel ou no repositório.
+- Endereço completo e telefone são dados de pessoas reais: exibir só para usuários logados, e o endereço só depois de o usuário pedir ("Ver endereço").
+- Não pedir CPF. Não é necessário.
+- Nunca colocar dados reais (células, telefones) em repositório público ou de portfólio.
+
+## Como rodar
+
+```
+npm install
+npm run dev
+```
+
+Criar `.env.local` na raiz com as duas variáveis acima (pedir os valores a quem administra o Supabase). Rodar só um `npm run dev` por vez.
+
+## Fluxo de trabalho com Git
+
+- Branch principal: `main`. Cada tarefa em uma branch própria, depois pull request.
+- Antes de começar: `git pull`.
+- Commits pequenos, com mensagem em português descrevendo a mudança.
+- Cada push na `main` publica na Vercel.
+
+## Decisões de produto
+
+- Um único app, com as funções de dar e pedir carona.
+- Interface em português do Brasil, simples, pensada para celular.
+- Identidade visual: preto e dourado (logo da igreja no header).
+- Versículo ao abrir o app, sem repetir para o mesmo usuário, até acabar a lista.
+
+## Pendências
+
+1. Importar as 600 células reais (PDF): organizar em CSV, converter endereço em latitude/longitude e importar para `celulas`. As 10 células atuais são de teste.
+2. Ampliar a lista de versículos (hoje são 16), conferindo a fonte e os direitos da tradução.
+3. Reativar "Confirm email" no Supabase e configurar a URL do site em Authentication > URL Configuration.
+4. Possível tela de administração para cadastrar células sem entrar no Supabase.
+5. Teste com um grupo pequeno antes de divulgar.
+6. Aprovação de cadastros por um responsável indicado pela liderança.
