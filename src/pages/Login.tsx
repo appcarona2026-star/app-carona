@@ -41,19 +41,31 @@ export default function Login() {
     setEnviando(false)
   }
 
+  const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 1024)
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsDesktop(window.innerWidth >= 1024)
+    }
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
   return (
     <div className="login-container">
-      <div className="login-panel-left">
-        <div className="login-panel-left-content">
-          <div className="login-panel-left-logo">
-            <img src={logo} alt="Oak Church Global" />
-          </div>
-          <div className="login-panel-left-title">CARVALHOS DE JUSTIÇA</div>
-          <div className="login-panel-left-tagline">
-            Caminhar juntos é chegar mais longe
+      {isDesktop && (
+        <div className="login-panel-left">
+          <div className="login-panel-left-content">
+            <div className="login-panel-left-logo">
+              <img src={logo} alt="Oak Church Global" />
+            </div>
+            <div className="login-panel-left-title">CARVALHOS DE JUSTIÇA</div>
+            <div className="login-panel-left-tagline">
+              Caminhar juntos é chegar mais longe
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       <div className="login-panel-right">
         <div className="login-content">
