@@ -32,11 +32,16 @@ input:-webkit-autofill:focus {
 }
 
 .login-panel-left {
-  display: none;
+  display: none !important;
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
 }
 
 .login-panel-right {
   width: 100%;
+  max-width: 100%;
   background: #000000;
   display: flex;
   align-items: center;
@@ -417,7 +422,11 @@ input.login-input:disabled {
   }
 
   .login-panel-left {
-    display: flex;
+    display: flex !important;
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
     flex: 1;
     background: #0D0D0D;
     align-items: center;
@@ -496,11 +505,11 @@ input.login-input:disabled {
   }
 
   .login-logo {
-    display: none;
+    display: none !important;
   }
 
   .login-branding {
-    display: none;
+    display: none !important;
   }
 
   .login-header {
