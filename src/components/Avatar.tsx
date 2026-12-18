@@ -1,5 +1,3 @@
-import React from 'react'
-
 interface AvatarProps {
   src?: string
   initial?: string
