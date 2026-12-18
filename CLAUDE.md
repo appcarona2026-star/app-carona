@@ -26,6 +26,8 @@ src/
     Pedidos.tsx       pedidos de carona
     Celulas.tsx       mapa e busca da célula mais próxima
     Perfil.tsx        dados e foto de perfil
+    Pendente.tsx      tela de quem aguarda aprovação (aceita o código de convite)
+    Aprovacoes.tsx    lista de cadastros para aprovar (só responsáveis)
   data/versiculos.ts  lista de versículos
   styles/
     tema.css          cores, fonte e medidas (mudar aqui muda o app todo)
@@ -45,6 +47,8 @@ Tabelas: `perfis`, `caronas`, `pedidos`, `celulas`, `versiculos_vistos`. Bucket 
 
 ## Regras de segurança
 
+- Código de convite: quem digita o código certo (tabela `config_convite`, validado pela função `usar_convite`) é aprovado automaticamente, com limite de 10 tentativas erradas por conta. Responsáveis veem e trocam o código na aba Aprovar. SQL em `supabase/convite.sql`.
+- Aprovação de cadastro (alternativa quando a pessoa não tem o código): `perfis.aprovado` começa em `false`. Quem não está aprovado vê só a tela "Pendente" e o banco não devolve caronas, pedidos, células nem perfis de outras pessoas (policies com `sou_aprovado()`). `perfis.admin` marca os responsáveis, que aprovam em /aprovacoes pela função `aprovar_cadastro`. Os campos `aprovado` e `admin` não podem ser alterados pelo app (grant por coluna). O SQL está em `supabase/seguranca.sql`.
 - Nunca commitar `.env.local`. Ele tem `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
 - Só a chave pública (anon/publishable) vai no app. Nunca usar a chave `service_role` ou `secret` no código, na Vercel ou no repositório.
 - Endereço completo e telefone são dados de pessoas reais: exibir só para usuários logados, e o endereço só depois de o usuário pedir ("Ver endereço").
@@ -89,7 +93,7 @@ Ao concluir cada tarefa, antes do commit, atualize este arquivo com o que mudou 
 
 1. Importar as 600 células reais (PDF): organizar em CSV, converter endereço em latitude/longitude e importar para `celulas`. As 10 células atuais são de teste.
 2. Ampliar a lista de versículos (hoje são 16), conferindo a fonte e os direitos da tradução.
-3. Reativar "Confirm email" no Supabase e configurar a URL do site em Authentication > URL Configuration.
+3. Configurar a URL do site em Authentication > URL Configuration. "Confirm email" fica desligado enquanto a aprovação manual existir; se for ligado, configurar SMTP próprio.
 4. Possível tela de administração para cadastrar células sem entrar no Supabase.
 5. Teste com um grupo pequeno antes de divulgar.
-6. Aprovação de cadastros por um responsável indicado pela liderança.
+6. Definir quem são os responsáveis que aprovam cadastros (marcar `admin` no Supabase).

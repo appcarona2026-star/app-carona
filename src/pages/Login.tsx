@@ -7,6 +7,7 @@ export default function Login() {
   const [telefone, setTelefone] = useState('')
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
+  const [codigo, setCodigo] = useState('')
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
 
@@ -31,7 +32,12 @@ export default function Login() {
         const { error: erroPerfil } = await supabase
           .from('perfis')
           .insert({ id: data.user.id, nome: nome.trim(), telefone })
-        if (erroPerfil) setErro('Conta criada, mas houve um erro ao salvar o perfil: ' + erroPerfil.message)
+        if (erroPerfil) {
+          setErro('Conta criada, mas houve um erro ao salvar o perfil: ' + erroPerfil.message)
+        } else {
+          if (codigo.trim()) await supabase.rpc('usar_convite', { codigo_digitado: codigo })
+          window.dispatchEvent(new Event('perfil-atualizado'))
+        }
       } else {
         setErro('Confirme seu e-mail para continuar.')
       }
@@ -53,6 +59,11 @@ export default function Login() {
               <input className="campo" type="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} />
             </label>
           </>
+        )}
+        {modo === 'cadastrar' && (
+          <label>Código de convite (divulgado pela igreja)
+            <input className="campo" value={codigo} onChange={(e) => setCodigo(e.target.value)} autoCapitalize="characters" />
+          </label>
         )}
         <label>E-mail
           <input className="campo" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />

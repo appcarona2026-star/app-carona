@@ -6,7 +6,7 @@ import Versiculo from './Versiculo'
 
 const classeAba = ({ isActive }: { isActive: boolean }) => 'menu-aba' + (isActive ? ' ativa' : '')
 
-export default function Layout() {
+export default function Layout({ admin }: { admin: boolean }) {
   const [foto, setFoto] = useState<string | null>(null)
 
   useEffect(() => {
@@ -40,6 +40,7 @@ export default function Layout() {
         <NavLink to="/pedir" className={classeAba}>Pedir</NavLink>
         <NavLink to="/celulas" className={classeAba}>Células</NavLink>
         <NavLink to="/perfil" className={classeAba}>Perfil</NavLink>
+        {admin && <NavLink to="/aprovacoes" className={classeAba}>Aprovar</NavLink>}
       </nav>
     </div>
   )
