@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import './styles/tema.css'
 import './styles/base.css'
 import './styles/telas.css'
+import './styles/login.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(
