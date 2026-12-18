@@ -33,10 +33,12 @@ input:-webkit-autofill:focus {
 
 .login-panel-left {
   display: none !important;
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
+  visibility: hidden !important;
+  position: fixed !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
 }
 
 .login-panel-right {
@@ -423,10 +425,12 @@ input.login-input:disabled {
 
   .login-panel-left {
     display: flex !important;
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
+    visibility: visible !important;
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    pointer-events: auto !important;
     flex: 1;
     background: #0D0D0D;
     align-items: center;

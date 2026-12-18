@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
+import logo from '../assets/logo.jpg'
 
 export default function Login() {
   const [modo, setModo] = useState<'entrar' | 'cadastrar'>('entrar')
@@ -45,7 +46,7 @@ export default function Login() {
       <div className="login-panel-left">
         <div className="login-panel-left-content">
           <div className="login-panel-left-logo">
-            <img src="/src/assets/logo.jpg" alt="Oak Church Global" />
+            <img src={logo} alt="Oak Church Global" />
           </div>
           <div className="login-panel-left-title">CARVALHOS DE JUSTIÇA</div>
           <div className="login-panel-left-tagline">
@@ -58,7 +59,7 @@ export default function Login() {
         <div className="login-content">
           {/* Logo Mobile */}
           <div className="login-logo">
-            <img src="/src/assets/logo.jpg" alt="Oak Church Global" />
+            <img src={logo} alt="Oak Church Global" />
           </div>
 
           {/* Branding Mobile */}
