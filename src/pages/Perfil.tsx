@@ -141,18 +141,19 @@ export default function Perfil() {
           cursor: 'pointer',
           marginBottom: 'var(--space-md)',
         }}>
-          <input
+                    <input
+            id="foto-perfil"
             type="file"
             accept="image/*"
             onChange={trocarFoto}
             disabled={enviandoFoto}
             style={{ display: 'none' }}
           />
-          <Button
+                    <Button
             variant="primary"
             size="sm"
-            as="span"
             isLoading={enviandoFoto}
+            onClick={() => document.getElementById('foto-perfil')?.click()}
           >
             Trocar foto
           </Button>
