@@ -1,31 +1,166 @@
-/* TEMA: cores, tamanhos e fonte do app.
-   Quem cuida do design muda os valores aqui e o app inteiro acompanha. */
+/* ======================================================================
+   DESIGN SYSTEM - OAK CHURCH GLOBAL
+   Tema: Premium Dark Mode com Dourado Metálico
+   Sensação: Luxuoso, Acolhedor, Moderno, Confiável
+   Mobile-First Responsive
+   ====================================================================== */
+
 :root {
-  --cor-fundo: #f4f2ee;
-  --cor-cartao: #ffffff;
-  --cor-texto: #1c1a16;
-  --cor-suave: #6b6558;
-  --cor-borda: #ddd7ca;
-  --cor-campo-borda: #cccccc;
+  /* ===== BREAKPOINTS (Mobile-First) ===== */
+  --breakpoint-sm: 320px;    /* Mobile pequeno */
+  --breakpoint-md: 480px;    /* Mobile padrão */
+  --breakpoint-lg: 768px;    /* Tablet */
+  --breakpoint-xl: 1024px;   /* Desktop */
+  --breakpoint-2xl: 1440px;  /* Desktop grande */
 
-  --cor-principal: #8a6414;
-  --cor-sobre-principal: #ffffff;
-  --cor-destaque: #e8c26a;
-  --cor-destaque-texto: #3a2800;
+  /* ===== LARGURA MÁXIMA DO CONTEÚDO ===== */
+  --max-width-content: 1280px;
+
+  /* ===== CORES PRIMÁRIAS ===== */
+  --color-bg-primary: #000000;
+  --color-bg-secondary: #0D0D0D;
+  --color-surface: #161616;
+  --color-surface-hover: #1F1F1F;
+  --color-surface-active: #2A2A2A;
+
+  /* ===== DOURADO METÁLICO (Principal) ===== */
+  --color-gold-primary: #D4AF37;
+  --color-gold-light: #F5D77A;
+  --color-gold-dark: #8A6A1F;
+  --color-gold-accent: #B8860B;
+  --gradient-gold: linear-gradient(135deg, #8A6A1F 0%, #D4AF37 40%, #F5D77A 60%, #B8860B 100%);
+  --gradient-gold-reversed: linear-gradient(315deg, #8A6A1F 0%, #D4AF37 40%, #F5D77A 60%, #B8860B 100%);
+
+  /* ===== TEXTO ===== */
+  --color-text-primary: #F5F1E6;
+  --color-text-secondary: #A8A08C;
+  --color-text-tertiary: #5C5646;
+  --color-text-disabled: #3C3C3C;
+  --color-text-inverse: #1A1A1A;
+
+  /* ===== BORDA E DIVISÓRIAS ===== */
+  --color-border-gold: rgba(212, 175, 55, 0.15);
+  --color-border-gold-hover: rgba(212, 175, 55, 0.3);
+  --color-border-subtle: rgba(255, 255, 255, 0.05);
+  --color-border-subtle-hover: rgba(255, 255, 255, 0.1);
+
+  /* ===== ESTADOS SEMÂNTICOS ===== */
+  --color-success: #4CAF7A;
+  --color-warning: #E8A93C;
+  --color-error: #D9534F;
+  --color-info: #3B9AFF;
+
+  /* ===== SOMBRAS E EFEITOS ===== */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.7);
+  --glow-gold: 0 0 16px rgba(212, 175, 55, 0.4), 0 0 32px rgba(212, 175, 55, 0.2);
+  --glow-gold-sm: 0 0 8px rgba(212, 175, 55, 0.3);
+
+  /* ===== TIPOGRAFIA ===== */
+  --font-serif: 'Cormorant Garamond', 'Playfair Display', serif;
+  --font-sans: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'Fira Code', 'Courier New', monospace;
+
+  /* ===== ESCALA TIPOGRÁFICA (Fluida com clamp) ===== */
+  --text-xs: clamp(0.70rem, 1vw, 0.75rem);
+  --text-sm: clamp(0.85rem, 1.2vw, 0.875rem);
+  --text-base: clamp(0.95rem, 1.5vw, 1rem);
+  --text-lg: clamp(1.15rem, 2vw, 1.25rem);
+  --text-xl: clamp(1.40rem, 2.5vw, 1.5rem);
+  --text-2xl: clamp(1.75rem, 3vw, 2rem);
+  --text-3xl: clamp(2.25rem, 4vw, 2.5rem);
+
+  /* ===== PESOS DE FONTE ===== */
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* ===== ESPAÇAMENTO (Escala 8px) ===== */
+  --space-xs: 0.25rem;   /* 4px */
+  --space-sm: 0.5rem;    /* 8px */
+  --space-md: 1rem;      /* 16px */
+  --space-lg: 1.5rem;    /* 24px */
+  --space-xl: 2rem;      /* 32px */
+  --space-2xl: 3rem;     /* 48px */
+  --space-3xl: 4rem;     /* 64px */
+
+  /* ===== PADDING LATERAL RESPONSIVO ===== */
+  --padding-x: clamp(1rem, 5vw, 2rem);
+
+  /* ===== RAIOS DE BORDA ===== */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-full: 9999px;
+
+  /* ===== TRANSIÇÕES ===== */
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ===== CAMADAS (Z-INDEX) ===== */
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-fixed: 300;
+  --z-modal-backdrop: 400;
+  --z-modal: 500;
+  --z-popover: 600;
+  --z-tooltip: 700;
+  --z-notification: 800;
+  --z-sidebar: 150;
+
+  /* ===== TAMANHOS FIXOS ===== */
+  --bottom-nav-height: 60px;
+  --sidebar-width: 280px;
+  --sidebar-width-collapsed: 80px;
+  --header-height: 56px;
+
+  /* ===== LEGADO (compatibilidade) ===== */
+  --cor-fundo: var(--color-bg-primary);
+  --cor-cartao: var(--color-surface);
+  --cor-texto: var(--color-text-primary);
+  --cor-suave: var(--color-text-secondary);
+  --cor-borda: var(--color-border-subtle);
+  --cor-campo-borda: rgba(255, 255, 255, 0.1);
+  --cor-principal: var(--color-gold-primary);
+  --cor-sobre-principal: var(--color-text-inverse);
+  --cor-destaque: var(--color-gold-light);
+  --cor-destaque-texto: var(--color-bg-primary);
   --cor-whatsapp: #1f8a4c;
-  --cor-erro: #b00020;
-  --cor-ok: #1f8a4c;
+  --cor-erro: var(--color-error);
+  --cor-ok: var(--color-success);
+  --cor-cabecalho: var(--color-bg-primary);
+  --cor-cabecalho-detalhe: var(--color-gold-primary);
+  --cor-cabecalho-texto: var(--color-gold-light);
+  --cor-pino-celula: var(--color-gold-primary);
+  --cor-pino-celula-borda: var(--color-gold-dark);
+  --cor-pino-voce: var(--color-info);
+  --raio: var(--radius-md);
+  --raio-cartao: var(--radius-lg);
+  --largura-pagina: 100%;
+  --fonte: var(--font-sans);
+}
 
-  --cor-cabecalho: #000000;
-  --cor-cabecalho-detalhe: #b8892b;
-  --cor-cabecalho-texto: #e8c26a;
+/* ===== SAFE AREAS (iPhone Notch, etc) ===== */
+@supports (padding: max(0px)) {
+  :root {
+    --safe-inset-top: max(1rem, env(safe-area-inset-top));
+    --safe-inset-bottom: max(1rem, env(safe-area-inset-bottom));
+    --safe-inset-left: max(1rem, env(safe-area-inset-left));
+    --safe-inset-right: max(1rem, env(safe-area-inset-right));
+  }
+}
 
-  --cor-pino-celula: #d4a437;
-  --cor-pino-celula-borda: #8a6414;
-  --cor-pino-voce: #1d5fa8;
-
-  --raio: 10px;
-  --raio-cartao: 14px;
-  --largura-pagina: 480px;
-  --fonte: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+@supports not (padding: max(0px)) {
+  :root {
+    --safe-inset-top: 0;
+    --safe-inset-bottom: 0;
+    --safe-inset-left: 0;
+    --safe-inset-right: 0;
+  }
 }

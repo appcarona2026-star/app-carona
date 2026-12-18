@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import Button from '../components/Button'
+import Card from '../components/Card'
+import Avatar from '../components/Avatar'
+import Input from '../components/Input'
+import Alert from '../components/Alert'
+import Chip from '../components/Chip'
 
 type Pedido = {
   id: string
@@ -16,6 +22,8 @@ export default function Pedidos() {
   const [horario, setHorario] = useState('')
   const [qtd, setQtd] = useState(1)
   const [erro, setErro] = useState('')
+  const [sucesso, setSucesso] = useState('')
+  const [carregando, setCarregando] = useState(false)
 
   async function carregar() {
     const { data, error } = await supabase
@@ -33,72 +41,165 @@ export default function Pedidos() {
   async function publicar(e: React.FormEvent) {
     e.preventDefault()
     setErro('')
+    setSucesso('')
+    setCarregando(true)
+
     const { data: u } = await supabase.auth.getUser()
-    if (!u.user) return
+    if (!u.user) {
+      setErro('Usuário não autenticado')
+      setCarregando(false)
+      return
+    }
+
     const { error } = await supabase.from('pedidos').insert({
       passageiro_id: u.user.id,
       bairro: bairro.trim(),
       horario,
       qtd_pessoas: qtd,
     })
+
     if (error) {
-      setErro('Não foi possível publicar: ' + error.message)
-      return
+      setErro('Não foi possível publicar o pedido. Tente novamente.')
+      console.error(error)
+    } else {
+      setSucesso('Pedido publicado. Aguarde motoristas responderem')
+      setBairro('')
+      setHorario('')
+      setQtd(1)
+      setMostrarForm(false)
+      carregar()
+      setTimeout(() => setSucesso(''), 4000)
     }
-    setBairro('')
-    setHorario('')
-    setQtd(1)
-    setMostrarForm(false)
-    carregar()
+    setCarregando(false)
   }
 
   return (
     <main className="pagina">
-      <h1>Pedir carona</h1>
-      <p>Avise em qual bairro você está e que horas vai ao culto.</p>
+      <section style={{ marginBottom: 'var(--space-lg)' }}>
+        <h1>Pedir Carona</h1>
+        <p style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--space-lg)' }}>
+          Encontre quem pode levá-lo para o culto ou evento
+        </p>
+      </section>
 
-      <button className="botao botao-principal espaco-v" onClick={() => setMostrarForm(!mostrarForm)}>
-        {mostrarForm ? 'Cancelar' : 'Pedir carona'}
-      </button>
+      <Button
+        variant="primary"
+        size="lg"
+        fullWidth
+        onClick={() => setMostrarForm(!mostrarForm)}
+        style={{ marginBottom: 'var(--space-lg)' }}
+      >
+        {mostrarForm ? '✕ Cancelar' : '+ Pedir carona'}
+      </Button>
 
       {mostrarForm && (
-        <form onSubmit={publicar} className="cartao">
-          <label>Seu bairro
-            <input className="campo" value={bairro} onChange={(e) => setBairro(e.target.value)} required />
-          </label>
-          <label>Horário do culto
-            <input className="campo" type="time" value={horario} onChange={(e) => setHorario(e.target.value)} required />
-          </label>
-          <label>Quantas pessoas
-            <input className="campo" type="number" min={1} max={8} value={qtd} onChange={(e) => setQtd(Number(e.target.value))} required />
-          </label>
-          {erro && <p role="alert" className="erro">{erro}</p>}
-          <button className="botao botao-principal">Publicar pedido</button>
-        </form>
+        <Card variant="highlighted" style={{ marginBottom: 'var(--space-lg)' }}>
+          <form onSubmit={publicar}>
+            <Input
+              label="Seu bairro"
+              value={bairro}
+              onChange={(e) => setBairro(e.target.value)}
+              placeholder="Ex: Vila Nova"
+              required
+              style={{ marginBottom: 'var(--space-md)' }}
+            />
+
+            <Input
+              label="Horário do culto"
+              type="time"
+              value={horario}
+              onChange={(e) => setHorario(e.target.value)}
+              required
+              style={{ marginBottom: 'var(--space-md)' }}
+            />
+
+            <Input
+              label="Quantas pessoas"
+              type="number"
+              min={1}
+              max={8}
+              value={qtd}
+              onChange={(e) => setQtd(Number(e.target.value))}
+              required
+              style={{ marginBottom: 'var(--space-md)' }}
+            />
+
+            {erro && <Alert type="error" title="Erro" style={{ marginBottom: 'var(--space-md)' }}>{erro}</Alert>}
+            {sucesso && <Alert type="success" title="Sucesso" style={{ marginBottom: 'var(--space-md)' }}>{sucesso}</Alert>}
+
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              type="submit"
+              isLoading={carregando}
+            >
+              {carregando ? 'Publicando...' : 'Publicar pedido'}
+            </Button>
+          </form>
+        </Card>
       )}
 
-      <h2>Pedidos de carona</h2>
-      {pedidos.length === 0 && <p>Nenhum pedido no momento.</p>}
+      <div style={{ marginBottom: 'var(--space-md)' }}>
+        <h2 style={{ fontSize: 'var(--text-lg)', marginBottom: 'var(--space-md)' }}>
+          Pedidos abertos ({pedidos.length})
+        </h2>
+      </div>
 
-      {pedidos.map((p) => {
-        const nome = p.perfis?.nome ?? 'Irmão(ã)'
-        const tel = (p.perfis?.telefone ?? '').replace(/\D/g, '')
-        const msg = encodeURIComponent(`Olá, ${nome}! Vi seu pedido de carona pelo app. Posso te levar do ${p.bairro} às ${p.horario.slice(0, 5)}.`)
-        return (
-          <div key={p.id} className="cartao">
-            <strong>{nome}</strong>
-            <div>Precisa de carona do bairro {p.bairro} para o culto das {p.horario.slice(0, 5)}</div>
-            <div>{p.qtd_pessoas} {p.qtd_pessoas === 1 ? 'pessoa' : 'pessoas'}</div>
-            {tel && (
-              <div className="acoes">
-                <a className="botao botao-whatsapp" href={`https://wa.me/55${tel}?text=${msg}`} target="_blank" rel="noreferrer">
-                  Posso levar
-                </a>
-              </div>
-            )}
-          </div>
-        )
-      })}
+      {pedidos.length === 0 ? (
+        <Card variant="highlighted" style={{ textAlign: 'center', padding: 'var(--space-xl)' }}>
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-gold-primary)" strokeWidth="1.5" style={{ margin: '0 auto', marginBottom: 'var(--space-md)' }}>
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+          <p style={{ color: 'var(--color-text-secondary)' }}>Nenhum pedido de carona no momento</p>
+          <p style={{ color: 'var(--color-text-tertiary)', fontSize: 'var(--text-sm)' }}>
+            Seja o primeiro a oferecer ajuda!
+          </p>
+        </Card>
+      ) : (
+        <div className="lista">
+          {pedidos.map((p) => {
+            const nome = p.perfis?.nome ?? 'Irmão(ã)'
+            const tel = (p.perfis?.telefone ?? '').replace(/\D/g, '')
+            const msg = encodeURIComponent(`Olá, ${nome}! Vi seu pedido de carona pelo app. Posso te levar do ${p.bairro} às ${p.horario.slice(0, 5)}.`)
+
+            return (
+              <Card key={p.id} variant="default">
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-md)', marginBottom: 'var(--space-md)' }}>
+                  <Avatar initial={nome} size="md" />
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 'var(--text-lg)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-xs)' }}>
+                      {nome}
+                    </div>
+                    <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', marginBottom: '0.25rem' }}>
+                      📍 Precisa do bairro <strong>{p.bairro}</strong>
+                    </div>
+                    <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)' }}>
+                      🕘 Para o culto às <strong>{p.horario.slice(0, 5)}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ marginBottom: 'var(--space-md)' }}>
+                  <Chip label={`${p.qtd_pessoas} ${p.qtd_pessoas === 1 ? 'pessoa' : 'pessoas'}`} />
+                </div>
+
+                {tel && (
+                  <Button
+                    variant="whatsapp"
+                    size="sm"
+                    fullWidth
+                    onClick={() => window.open(`https://wa.me/55${tel}?text=${msg}`, '_blank')}
+                  >
+                    Posso levar
+                  </Button>
+                )}
+              </Card>
+            )
+          })}
+        </div>
+      )}
     </main>
   )
 }

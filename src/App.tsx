@@ -5,6 +5,7 @@ import { supabase } from './lib/supabase'
 import Layout from './components/Layout'
 import Login from './pages/Login'
 import Pendente from './pages/Pendente'
+import Home from './pages/Home'
 import Caronas from './pages/Caronas'
 import Pedidos from './pages/Pedidos'
 import Celulas from './pages/Celulas'
@@ -49,20 +50,21 @@ export default function App() {
     else setEstado(null)
   }, [usuarioId])
 
-  if (carregando) return <p className="pagina">Carregando...</p>
+  if (carregando) return <p style={{ padding: 'var(--space-lg)' }}>Carregando...</p>
   if (!session) return <Login />
-  if (!estado) return <p className="pagina">Carregando...</p>
+  if (!estado) return <p style={{ padding: 'var(--space-lg)' }}>Carregando...</p>
   if (!estado.aprovado) return <Pendente onVerificar={verificar} />
 
-  return (
+    return (
     <Routes>
       <Route element={<Layout admin={estado.admin} />}>
+        <Route path="/" element={<Home />} />
         <Route path="/caronas" element={<Caronas />} />
         <Route path="/pedir" element={<Pedidos />} />
         <Route path="/celulas" element={<Celulas />} />
         <Route path="/perfil" element={<Perfil />} />
         {estado.admin && <Route path="/aprovacoes" element={<Aprovacoes />} />}
-        <Route path="*" element={<Navigate to="/caronas" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
   )

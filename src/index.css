@@ -1,1 +1,15 @@
-body { margin: 0; font-family: system-ui, sans-serif; background: #f4f2ee; color: #1c1a16; }
+/* ======================================================================
+   GLOBAL STYLES - Ordem de Importação
+   ====================================================================== */
+
+/* 1. Design Tokens (variáveis CSS) */
+@import url('./styles/tema.css');
+
+/* 2. Estilos Responsivos (layout adaptativo) */
+@import url('./styles/responsive.css');
+
+/* 3. Componentes Base (reutilizáveis) */
+@import url('./styles/base.css');
+
+/* 4. Telas Específicas (páginas) */
+@import url('./styles/telas.css');

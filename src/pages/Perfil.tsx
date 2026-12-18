@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import Button from '../components/Button'
+import Card from '../components/Card'
+import Avatar from '../components/Avatar'
+import Input from '../components/Input'
+import Alert from '../components/Alert'
 
 function reduzir(arquivo: File): Promise<Blob> {
   return new Promise((resolve, reject) => {
@@ -26,6 +31,8 @@ export default function Perfil() {
   const [foto, setFoto] = useState<string | null>(null)
   const [msg, setMsg] = useState('')
   const [erro, setErro] = useState('')
+  const [carregando, setCarregando] = useState(false)
+  const [enviandoFoto, setEnviandoFoto] = useState(false)
 
   useEffect(() => {
     async function carregar() {
@@ -48,22 +55,33 @@ export default function Perfil() {
     if (!arquivo) return
     setErro('')
     setMsg('')
+    setEnviandoFoto(true)
+
     try {
       const { data: u } = await supabase.auth.getUser()
-      if (!u.user) return
+      if (!u.user) throw new Error('Usuário não autenticado')
+
       const blob = await reduzir(arquivo)
       const caminho = `${u.user.id}/avatar.jpg`
+
       const { error } = await supabase.storage.from('fotos').upload(caminho, blob, { upsert: true, contentType: 'image/jpeg' })
       if (error) throw error
+
       const { data } = supabase.storage.from('fotos').getPublicUrl(caminho)
       const url = `${data.publicUrl}?v=${Date.now()}`
+
       const { error: erroPerfil } = await supabase.from('perfis').update({ foto_url: url }).eq('id', u.user.id)
       if (erroPerfil) throw erroPerfil
+
       setFoto(url)
-      setMsg('Foto atualizada.')
+      setMsg('Foto atualizada com sucesso')
       window.dispatchEvent(new Event('perfil-atualizado'))
-    } catch {
+      setTimeout(() => setMsg(''), 3000)
+    } catch (err) {
+      console.error(err)
       setErro('Não foi possível enviar a foto. Tente outra imagem.')
+    } finally {
+      setEnviandoFoto(false)
     }
   }
 
@@ -71,49 +89,163 @@ export default function Perfil() {
     e.preventDefault()
     setErro('')
     setMsg('')
+    setCarregando(true)
+
     if (nome.trim().length < 3 || telefone.replace(/\D/g, '').length < 10) {
-      setErro('Informe seu nome e o WhatsApp com DDD.')
+      setErro('Informe seu nome completo e o WhatsApp com DDD.')
+      setCarregando(false)
       return
     }
+
     const { data: u } = await supabase.auth.getUser()
-    if (!u.user) return
+    if (!u.user) {
+      setCarregando(false)
+      return
+    }
+
     const { error } = await supabase.from('perfis').update({ nome: nome.trim(), telefone, bairro: bairro.trim() }).eq('id', u.user.id)
-    if (error) setErro('Não foi possível salvar: ' + error.message)
-    else setMsg('Cadastro salvo.')
+
+    if (error) {
+      setErro('Não foi possível salvar. Tente novamente.')
+      console.error(error)
+    } else {
+      setMsg('Cadastro salvo com sucesso')
+      setTimeout(() => setMsg(''), 3000)
+    }
+    setCarregando(false)
   }
 
   return (
     <main className="pagina">
-      <h1>Meu perfil</h1>
+      <section style={{ marginBottom: 'var(--space-xl)' }}>
+        <h1>Meu Perfil</h1>
+        <p style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--space-lg)' }}>
+          Mantenha suas informações atualizadas
+        </p>
+      </section>
 
-      <div className="perfil-bloco">
-        {foto ? (
-          <img className="perfil-foto" src={foto} alt="Sua foto" />
-        ) : (
-          <div className="perfil-foto perfil-inicial">{nome.slice(0, 1).toUpperCase()}</div>
-        )}
-        <label className="perfil-trocar">Trocar foto
-          <input type="file" accept="image/*" onChange={trocarFoto} />
+      {/* Foto de Perfil */}
+      <Card variant="highlighted" style={{ textAlign: 'center', marginBottom: 'var(--space-xl)' }}>
+        <div style={{ marginBottom: 'var(--space-lg)' }}>
+          {foto ? (
+            <Avatar src={foto} size="lg" verified />
+          ) : (
+            <Avatar initial={nome} size="lg" verified />
+          )}
+        </div>
+
+        <label style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 'var(--space-md)',
+          cursor: 'pointer',
+          marginBottom: 'var(--space-md)',
+        }}>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={trocarFoto}
+            disabled={enviandoFoto}
+            style={{ display: 'none' }}
+          />
+          <Button
+            variant="primary"
+            size="sm"
+            as="span"
+            isLoading={enviandoFoto}
+          >
+            Trocar foto
+          </Button>
         </label>
-      </div>
 
+        <p style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)' }}>
+          JPEG, PNG até 2MB
+        </p>
+      </Card>
+
+      {/* Formulário */}
       <form onSubmit={salvar}>
-        <label>E-mail
-          <input className="campo" value={email} disabled />
-        </label>
-        <label>Nome completo
-          <input className="campo" value={nome} onChange={(e) => setNome(e.target.value)} required />
-        </label>
-        <label>WhatsApp (com DDD)
-          <input className="campo" type="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} required />
-        </label>
-        <label>Bairro onde você mora
-          <input className="campo" value={bairro} onChange={(e) => setBairro(e.target.value)} />
-        </label>
-        {erro && <p role="alert" className="erro">{erro}</p>}
-        {msg && <p role="status" className="ok">{msg}</p>}
-        <button className="botao botao-principal">Salvar cadastro</button>
+        <Input
+          label="E-mail"
+          type="email"
+          value={email}
+          disabled
+          style={{ marginBottom: 'var(--space-lg)' }}
+        />
+
+        <Input
+          label="Nome completo"
+          value={nome}
+          onChange={(e) => setNome(e.target.value)}
+          placeholder="João da Silva"
+          required
+          style={{ marginBottom: 'var(--space-lg)' }}
+        />
+
+        <Input
+          label="WhatsApp (com DDD)"
+          type="tel"
+          value={telefone}
+          onChange={(e) => setTelefone(e.target.value)}
+          placeholder="(11) 98765-4321"
+          required
+          style={{ marginBottom: 'var(--space-lg)' }}
+        />
+
+        <Input
+          label="Bairro onde você mora"
+          value={bairro}
+          onChange={(e) => setBairro(e.target.value)}
+          placeholder="Ex: Vila Mariana"
+          style={{ marginBottom: 'var(--space-lg)' }}
+        />
+
+        {erro && (
+          <Alert type="error" title="Erro" style={{ marginBottom: 'var(--space-lg)' }}>
+            {erro}
+          </Alert>
+        )}
+
+        {msg && (
+          <Alert type="success" title="Sucesso" style={{ marginBottom: 'var(--space-lg)' }}>
+            {msg}
+          </Alert>
+        )}
+
+        <Button
+          variant="primary"
+          size="lg"
+          fullWidth
+          type="submit"
+          isLoading={carregando}
+        >
+          {carregando ? 'Salvando...' : 'Salvar cadastro'}
+        </Button>
       </form>
+
+      {/* Informações Adicionais */}
+      <Card style={{ marginTop: 'var(--space-xl)' }}>
+        <h3 style={{ fontSize: 'var(--text-base)', marginBottom: 'var(--space-md)' }}>Seus Dados</h3>
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          gap: 'var(--space-md)',
+          fontSize: 'var(--text-sm)',
+          marginBottom: 'var(--space-md)',
+        }}>
+          <span style={{ color: 'var(--color-text-secondary)' }}>Caronas oferecidas:</span>
+          <span style={{ fontWeight: 'var(--font-weight-bold)' }}>0</span>
+        </div>
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          gap: 'var(--space-md)',
+          fontSize: 'var(--text-sm)',
+        }}>
+          <span style={{ color: 'var(--color-text-secondary)' }}>Caronas recebidas:</span>
+          <span style={{ fontWeight: 'var(--font-weight-bold)' }}>0</span>
+        </div>
+      </Card>
     </main>
   )
 }
