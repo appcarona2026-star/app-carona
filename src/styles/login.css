@@ -20,10 +20,11 @@ input:-webkit-autofill:focus {
 
 /* ===== LAYOUT MOBILE (<1024px) ===== */
 .login-container {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
   align-items: center;
-  justify-content: center;
+  justify-items: center;
   min-height: 100dvh;
   background: #000000;
   padding: 1rem;
@@ -34,16 +35,21 @@ input:-webkit-autofill:focus {
 .login-panel-left {
   display: none !important;
   visibility: hidden !important;
-  position: fixed !important;
   width: 0 !important;
   height: 0 !important;
-  overflow: hidden !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  grid-column: unset !important;
+  grid-row: unset !important;
   pointer-events: none !important;
 }
 
 .login-panel-right {
+  grid-column: 1;
+  grid-row: 1;
   width: 100%;
-  max-width: 100%;
+  max-width: 400px;
   background: #000000;
   display: flex;
   align-items: center;
@@ -417,8 +423,9 @@ input.login-input:disabled {
 /* ===== LAYOUT DESKTOP (>=1024px) ===== */
 @media (min-width: 1024px) {
   .login-container {
-    flex-direction: row;
-    justify-content: stretch;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr;
     gap: 0;
     padding: 0;
   }
@@ -426,20 +433,21 @@ input.login-input:disabled {
   .login-panel-left {
     display: flex !important;
     visibility: visible !important;
-    position: static !important;
+    grid-column: 1;
+    grid-row: 1;
     width: auto !important;
-    height: auto !important;
-    overflow: visible !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    padding: 3rem 2rem !important;
+    background: #0D0D0D !important;
+    align-items: center !important;
+    justify-content: center !important;
+    position: relative !important;
+    overflow: hidden !important;
+    padding-top: max(2rem, env(safe-area-inset-top)) !important;
+    padding-left: max(2rem, env(safe-area-inset-left)) !important;
     pointer-events: auto !important;
-    flex: 1;
-    background: #0D0D0D;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem 2rem;
-    position: relative;
-    overflow: hidden;
-    padding-top: max(2rem, env(safe-area-inset-top));
-    padding-left: max(2rem, env(safe-area-inset-left));
+    border: none !important;
   }
 
   .login-panel-left::before {
@@ -493,7 +501,10 @@ input.login-input:disabled {
   }
 
   .login-panel-right {
-    flex: 1;
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+    height: 100dvh;
     background: #000000;
     display: flex;
     align-items: center;
