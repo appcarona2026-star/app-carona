@@ -69,7 +69,7 @@ export default function Home() {
           <div style={{ marginBottom: 'var(--space-md)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'var(--space-sm)' }}>
               <h2 style={{ fontSize: 'var(--text-lg)', margin: 0 }}>{proximoCulto.titulo}</h2>
-              <Chip label="Próximo" size={1} />
+              <Chip label="Próximo" />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', marginBottom: '0.5rem', color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)' }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
