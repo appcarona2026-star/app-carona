@@ -46,6 +46,7 @@ input:-webkit-autofill:focus {
   width: 100%;
   text-align: center;
   margin-bottom: 12px;
+  position: relative;
 }
 
 .login-logo img {
@@ -54,9 +55,20 @@ input:-webkit-autofill:focus {
   height: auto;
   display: block;
   margin: 0 auto;
+}
+
+.login-logo::before {
+  content: '';
+  position: absolute;
+  width: 170px;
+  height: 170px;
   background: radial-gradient(circle at 30% 30%, rgba(212, 175, 55, 0.12) 0%, transparent 50%);
-  padding: 8px;
-  border-radius: 12px;
+  border-radius: 50%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: -1;
 }
 
 /* Header */
@@ -89,98 +101,92 @@ input:-webkit-autofill:focus {
   gap: 14px;
 }
 
-/* Input Group */
-.login-input-group {
+/* FLEX Field Structure - Complete Reset */
+.field {
   display: flex;
   flex-direction: column;
   gap: 6px;
   width: 100%;
 }
 
-.login-input-group label {
+.field > label {
   font-size: 14px;
   font-weight: 500;
   color: var(--color-text-primary);
   display: block;
+  margin: 0;
+  padding: 0;
 }
 
-/* Input Wrapper */
-.login-input-wrapper {
-  position: relative;
-  width: 100%;
-  height: 48px;
+.field-box {
   display: flex;
   align-items: center;
-}
-
-/* SVG Icon */
-.login-input-icon {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--color-gold-primary);
-  pointer-events: none;
-  width: 20px !important;
-  height: 20px !important;
-  min-width: 20px;
-  min-height: 20px;
-  max-width: 20px !important;
-}
-
-/* Input Field */
-.login-input {
-  width: 100%;
+  gap: 10px;
   height: 48px;
+  padding: 0 14px;
   background: var(--color-surface);
   border: 1px solid var(--color-border-gold);
   border-radius: 12px;
-  padding: 0 14px 0 44px;
-  font-family: 'Inter', sans-serif;
-  font-size: 16px;
-  color: var(--color-text-primary);
-  caret-color: var(--color-gold-primary);
+  transition: border-color 200ms, box-shadow 200ms;
   box-sizing: border-box;
-  box-shadow: none;
 }
 
-.login-input::placeholder {
+.field-box:focus-within {
+  border-color: var(--color-gold-primary);
+  box-shadow: 0 0 0 2px var(--color-gold-primary);
+}
+
+.field-icon {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  color: var(--color-gold-primary);
+  display: block;
+}
+
+/* INPUT - Complete Reset with all: unset */
+.field-box > input.field-input {
+  all: unset;
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  color: var(--color-text-primary);
+  font-size: 16px;
+  font-family: 'Inter', sans-serif;
+  cursor: text;
+}
+
+.field-box > input.field-input::placeholder {
   color: var(--color-text-secondary);
 }
 
-.login-input:focus {
-  outline: none;
-  border-color: var(--color-gold-primary);
-  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
-  background: var(--color-surface-hover);
+.field-box > input.field-input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px var(--color-surface) inset !important;
+  -webkit-text-fill-color: var(--color-text-primary) !important;
+  caret-color: var(--color-gold-primary);
 }
 
-/* Toggle Password Button */
-.login-toggle-password {
-  position: absolute;
-  right: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: none;
-  border: none;
-  color: var(--color-gold-primary);
-  cursor: pointer;
+.field-action {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 4px;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: color 200ms;
 }
 
-.login-toggle-password svg {
+.field-action:hover {
+  color: var(--color-gold-primary);
+}
+
+.field-action svg {
   width: 20px;
   height: 20px;
-}
-
-.login-toggle-password:hover {
-  color: var(--color-gold-light);
+  display: block;
 }
 
 /* Forgot Password Link */
@@ -351,14 +357,26 @@ input:-webkit-autofill:focus {
     display: flex;
     align-items: center;
     justify-content: center;
+    position: relative;
   }
 
   .login-panel-left-logo img {
     height: 120px;
     width: auto;
+  }
+
+  .login-panel-left-logo::before {
+    content: '';
+    position: absolute;
+    width: 180px;
+    height: 180px;
     background: radial-gradient(circle at 30% 30%, rgba(212, 175, 55, 0.12) 0%, transparent 50%);
-    padding: 8px;
-    border-radius: 12px;
+    border-radius: 50%;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: -1;
   }
 
   .login-panel-left-title {
@@ -452,11 +470,18 @@ input:-webkit-autofill:focus {
     gap: 12px;
   }
 
-  .login-input-group label {
+  .field > label {
     font-size: 13px;
   }
 
-  .login-input,
+  .field-box {
+    height: 44px;
+  }
+
+  .field-box > input.field-input {
+    font-size: 15px;
+  }
+
   .login-button-submit,
   .login-button-secondary {
     height: 44px;

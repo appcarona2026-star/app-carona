@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
-import logo from '../assets/logo.jpg'
+import logoPng512 from '../assets/logo-carvalhos-512.png'
+import logoPng256 from '../assets/logo-carvalhos-256.png'
 
 export default function Login() {
   const [modo, setModo] = useState<'entrar' | 'cadastrar'>('entrar')
@@ -64,7 +65,10 @@ export default function Login() {
         <div className="login-panel-left">
           <div className="login-panel-left-content">
             <div className="login-panel-left-logo">
-              <img src={logo} alt="Oak Church Global" />
+              <img
+                src={logoPng256}
+                alt="Oak Church Global"
+              />
             </div>
             <div className="login-panel-left-title">CARVALHOS DE JUSTIÇA</div>
             <div className="login-panel-left-tagline">
@@ -79,7 +83,12 @@ export default function Login() {
         <div className="login-content">
           {/* Logo - Mobile Only */}
           <div className="login-logo">
-            <img src={logo} alt="Oak Church Global - Carvalhos de Justiça" />
+            <img
+              src={logoPng512}
+              srcSet={`${logoPng256} 256w, ${logoPng512} 512w`}
+              sizes="(max-width: 413px) 150px, 170px"
+              alt="Oak Church Global - Carvalhos de Justiça"
+            />
           </div>
 
           {/* Header */}
@@ -110,17 +119,18 @@ export default function Login() {
           <form onSubmit={enviar} className="login-form">
             {/* Nome (Cadastro Only) */}
             {modo === 'cadastrar' && (
-              <div className="login-input-group">
+              <div className="field">
                 <label htmlFor="nome">Nome completo</label>
-                <div className="login-input-wrapper">
+                <div className="field-box">
                   <svg
-                    className="login-input-icon"
+                    className="field-icon"
                     width="20"
                     height="20"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="1.5"
+                    aria-hidden="true"
                   >
                     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                     <circle cx="12" cy="7" r="4" />
@@ -128,7 +138,7 @@ export default function Login() {
                   <input
                     id="nome"
                     type="text"
-                    className="login-input"
+                    className="field-input"
                     value={nome}
                     onChange={(e) => setNome(e.target.value)}
                     placeholder="João da Silva"
@@ -140,24 +150,25 @@ export default function Login() {
 
             {/* Telefone (Cadastro Only) */}
             {modo === 'cadastrar' && (
-              <div className="login-input-group">
+              <div className="field">
                 <label htmlFor="telefone">WhatsApp (com DDD)</label>
-                <div className="login-input-wrapper">
+                <div className="field-box">
                   <svg
-                    className="login-input-icon"
+                    className="field-icon"
                     width="20"
                     height="20"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="1.5"
+                    aria-hidden="true"
                   >
                     <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
                   </svg>
                   <input
                     id="telefone"
                     type="tel"
-                    className="login-input"
+                    className="field-input"
                     value={telefone}
                     onChange={(e) => setTelefone(e.target.value)}
                     placeholder="(11) 98765-4321"
@@ -169,24 +180,25 @@ export default function Login() {
 
             {/* Código de convite (Cadastro Only) */}
             {modo === 'cadastrar' && (
-              <div className="login-input-group">
+              <div className="field">
                 <label htmlFor="codigo">Código de convite</label>
-                <div className="login-input-wrapper">
+                <div className="field-box">
                   <svg
-                    className="login-input-icon"
+                    className="field-icon"
                     width="20"
                     height="20"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="1.5"
+                    aria-hidden="true"
                   >
                     <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.78 7.78 5.5 5.5 0 0 1 7.78-7.78zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
                   </svg>
                   <input
                     id="codigo"
                     type="text"
-                    className="login-input"
+                    className="field-input"
                     value={codigo}
                     onChange={(e) => setCodigo(e.target.value)}
                     placeholder="Código divulgado pela igreja"
@@ -197,17 +209,18 @@ export default function Login() {
             )}
 
             {/* Email */}
-            <div className="login-input-group">
+            <div className="field">
               <label htmlFor="email">E-mail</label>
-              <div className="login-input-wrapper">
+              <div className="field-box">
                 <svg
-                  className="login-input-icon"
+                  className="field-icon"
                   width="20"
                   height="20"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="1.5"
+                  aria-hidden="true"
                 >
                   <rect x="2" y="4" width="20" height="16" rx="2" />
                   <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
@@ -215,7 +228,7 @@ export default function Login() {
                 <input
                   id="email"
                   type="email"
-                  className="login-input"
+                  className="field-input"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="seuemail@.com"
@@ -225,17 +238,18 @@ export default function Login() {
             </div>
 
             {/* Senha */}
-            <div className="login-input-group">
+            <div className="field">
               <label htmlFor="senha">Senha</label>
-              <div className="login-input-wrapper">
+              <div className="field-box">
                 <svg
-                  className="login-input-icon"
+                  className="field-icon"
                   width="20"
                   height="20"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="1.5"
+                  aria-hidden="true"
                 >
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                   <path d="M7 11V7a5 5 0 0 1 10 0v4" />
@@ -243,7 +257,7 @@ export default function Login() {
                 <input
                   id="senha"
                   type={mostrarSenha ? 'text' : 'password'}
-                  className="login-input"
+                  className="field-input"
                   value={senha}
                   onChange={(e) => setSenha(e.target.value)}
                   placeholder="••••••••"
@@ -252,17 +266,17 @@ export default function Login() {
                 />
                 <button
                   type="button"
-                  className="login-toggle-password"
+                  className="field-action"
                   onClick={() => setMostrarSenha(!mostrarSenha)}
                   aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
                 >
                   {mostrarSenha ? (
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                       <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
                       <line x1="1" y1="1" x2="23" y2="23" />
                     </svg>
                   ) : (
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                       <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                       <circle cx="12" cy="12" r="3" />
                     </svg>

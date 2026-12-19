@@ -61,10 +61,10 @@ export default function AppShell() {
       case 'car':
         return (
           <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="M18 8h1a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-10a4 4 0 0 1 4-4h1" />
-            <circle cx="7" cy="20" r="2" />
-            <circle cx="17" cy="20" r="2" />
-            <path d="M6 8V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" />
+            <path d="M19 17h2c1.1 0 2-0.9 2-2v-3c0-1.1-0.9-2-2-2h-0.5l-1.3-3.9C19 5.1 18.1 4 16.9 4h-9.8C5.9 4 5 5.1 5.3 6.1L4 10H3.5C2.4 10 1.5 10.9 1.5 12v3c0 1.1 0.9 2 2 2H5" />
+            <circle cx="8.5" cy="17.5" r="2.5" />
+            <circle cx="17.5" cy="17.5" r="2.5" />
+            <path d="M5 10h14" />
           </svg>
         )
       case 'plus':
