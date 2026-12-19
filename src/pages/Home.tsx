@@ -13,6 +13,35 @@ type ProximoCulto = {
   local: string
 }
 
+// Função para capitalizar cada palavra
+function capitalizarPalavras(texto: string): string {
+  return texto
+    .toLowerCase()
+    .split(' ')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ')
+}
+
+// Função para extrair primeiro nome
+function extrairPrimeiroNome(nomeCompleto: string): string {
+  return nomeCompleto.split(' ')[0]
+}
+
+// Função para formatar data em pt-BR
+function formatarData(data: Date): string {
+  return data.toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
+}
+
+// Função para formatar hora
+function formatarHora(hora: string): string {
+  return hora
+}
+
 export default function Home() {
   const navigate = useNavigate()
   const [nome, setNome] = useState('')
@@ -31,14 +60,17 @@ export default function Home() {
         .single()
 
       if (data) {
-        setNome(data.nome || '')
+        setNome(capitalizarPalavras(data.nome || ''))
         setFoto(data.foto_url || null)
       }
 
-      // Mock do próximo culto
+      // Mock do próximo culto - em um app real, viria do banco de dados
+      const proximoDomingo = new Date()
+      proximoDomingo.setDate(proximoDomingo.getDate() + (7 - proximoDomingo.getDay()) % 7 || 7)
+      
       setProximoCulto({
         titulo: 'Culto de Domingo',
-        data: 'Domingo, 19 de janeiro',
+        data: formatarData(proximoDomingo),
         horario: '09:00',
         local: 'Sede da Igreja - Centro',
       })
@@ -47,18 +79,19 @@ export default function Home() {
     carregar()
   }, [])
 
-  const handlePrecisarCarona = () => navigate('/pedir')
   const handleOferecer = () => navigate('/caronas')
 
   return (
-    <main className="pagina">
+    <main className="pagina" style={{ paddingBottom: `calc(var(--bottom-nav-height) + var(--safe-inset-bottom) + var(--space-lg))` }}>
       {/* Cabeçalho com Saudação */}
       <section style={{ marginBottom: 'var(--space-xl)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)', marginBottom: 'var(--space-lg)' }}>
           <Avatar src={foto || undefined} initial={nome} size="lg" verified />
           <div>
             <p style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)' }}>Bem-vindo de volta</p>
-            <h1 style={{ fontSize: 'var(--text-2xl)', margin: '0.25rem 0 0' }}>{nome || 'Irmão(ã)'}</h1>
+            <h1 style={{ fontSize: 'var(--text-2xl)', margin: '0.25rem 0 0' }}>
+              {nome ? extrairPrimeiroNome(nome) : 'Irmão(ã)'}
+            </h1>
           </div>
         </div>
       </section>
@@ -85,7 +118,7 @@ export default function Home() {
                 <circle cx="12" cy="12" r="10" />
                 <polyline points="12 6 12 12 16 14" />
               </svg>
-              {proximoCulto.horario}
+              {formatarHora(proximoCulto.horario)}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)' }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -99,7 +132,7 @@ export default function Home() {
             variant="primary"
             size="sm"
             fullWidth
-            onClick={() => navigate('/caronas')}
+            onClick={handleOferecer}
             style={{ marginTop: 'var(--space-md)' }}
           >
             Ver caronas disponíveis
@@ -114,15 +147,15 @@ export default function Home() {
           <Card>
             <div style={{ textAlign: 'center', paddingBottom: 'var(--space-md)' }}>
               <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-gold-primary)" strokeWidth="1.5" style={{ margin: '0 auto', marginBottom: 'var(--space-sm)' }}>
-                <circle cx="12" cy="12" r="10" />
-                <path d="M12 7v5l3.5 3.5" />
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                <circle cx="12" cy="10" r="3" />
               </svg>
               <h4 style={{ fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>Preciso de Carona</h4>
               <Button
                 variant="secondary"
                 size="sm"
                 fullWidth
-                onClick={handlePrecisarCarona}
+                onClick={() => navigate('/pedidos')}
               >
                 Pedir
               </Button>

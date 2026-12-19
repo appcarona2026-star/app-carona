@@ -6,6 +6,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   fullWidth?: boolean
   isLoading?: boolean
   children: React.ReactNode
+  as?: React.ElementType
 }
 
 export default function Button({
@@ -15,6 +16,7 @@ export default function Button({
   isLoading = false,
   children,
   className = '',
+  as: Component = 'button',
   ...props
 }: ButtonProps) {
   const baseClasses = 'botao'
@@ -45,8 +47,8 @@ export default function Button({
     .join(' ')
 
   return (
-    <button className={finalClassName} disabled={isLoading || props.disabled} {...props}>
+    <Component className={finalClassName} disabled={isLoading || props.disabled} {...props}>
       {children}
-    </button>
+    </Component>
   )
 }

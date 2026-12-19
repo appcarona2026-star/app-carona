@@ -1,5 +1,3 @@
-
-
 interface AvatarProps {
   src?: string
   initial?: string
