@@ -33,12 +33,9 @@ export default function Layout({ admin }: { admin: boolean }) {
       </header>
 
       <div className="conteudo">
-              <div className="conteudo">
-        <InstalarApp />
-        <Outlet />
-      </div>
-        <Outlet />
-      </div>
+  <InstalarApp />
+  <Outlet />
+</div>
 
       <nav className="menu-inferior">
         <NavLink to="/" end className={classeAba} title="Início">
