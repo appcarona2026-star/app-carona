@@ -1,0 +1,28 @@
+/* Aviso "Instale o app" */
+.instalar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--color-surface, #161616);
+  border: 1px solid var(--color-border-gold, #8a6a1f);
+  color: var(--color-text-primary, #f5f1e6);
+}
+.instalar-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.9rem;
+  flex: 1 1 200px;
+}
+.instalar-texto span {
+  color: var(--color-text-secondary, #a8a08c);
+}
+.instalar-acoes {
+  display: flex;
+  gap: 8px;
+}

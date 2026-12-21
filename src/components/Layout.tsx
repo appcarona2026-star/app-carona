@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import logo from '../assets/logo.jpg'
 import Versiculo from './Versiculo'
+import InstalarApp from './InstalarApp'
 
 const classeAba = ({ isActive }: { isActive: boolean }) => 'menu-aba' + (isActive ? ' ativa' : '')
 
@@ -32,6 +33,10 @@ export default function Layout({ admin }: { admin: boolean }) {
       </header>
 
       <div className="conteudo">
+              <div className="conteudo">
+        <InstalarApp />
+        <Outlet />
+      </div>
         <Outlet />
       </div>
 

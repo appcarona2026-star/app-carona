@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import logoPng512 from '../assets/logo-carvalhos-512.png'
 import logoPng256 from '../assets/logo-carvalhos-256.png'
+import InstalarApp from '../components/InstalarApp'
 
 export default function Login() {
   const [modo, setModo] = useState<'entrar' | 'cadastrar'>('entrar')
@@ -96,6 +97,8 @@ export default function Login() {
             <h1>{modo === 'entrar' ? 'Bem-vindo de volta' : 'Criar conta'}</h1>
             <p>{modo === 'entrar' ? 'Entre para pedir ou oferecer carona' : 'Junte-se à nossa comunidade'}</p>
           </div>
+
+          <InstalarApp />
 
           {/* Error Message */}
           {erro && (
