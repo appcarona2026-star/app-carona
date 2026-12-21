@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import logoPng512 from '../assets/logo-carvalhos-512.png'
 import logoPng256 from '../assets/logo-carvalhos-256.png'
 import InstalarApp from '../components/InstalarApp'
+import RecuperarSenha from './RecuperarSenha'
 
 export default function Login() {
   const [modo, setModo] = useState<'entrar' | 'cadastrar'>('entrar')
@@ -15,6 +16,7 @@ export default function Login() {
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 1024)
+  const [recuperando, setRecuperando] = useState(false)
 
   useEffect(() => {
     const handleResize = () => {
@@ -58,6 +60,8 @@ export default function Login() {
     }
     setEnviando(false)
   }
+
+  if (recuperando) return <RecuperarSenha onVoltar={() => setRecuperando(false)} />
 
   return (
     <div className="login-container">
@@ -234,7 +238,7 @@ export default function Login() {
                   className="field-input"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="seuemail@.com"
+                  placeholder="seuemail@exemplo.com"
                   required
                 />
               </div>
@@ -290,7 +294,11 @@ export default function Login() {
 
             {/* Forgot Password (Entrar Only) */}
             {modo === 'entrar' && (
-              <a href="#" className="login-forgot-password">
+              <a
+                href="#"
+                className="login-forgot-password"
+                onClick={(e) => { e.preventDefault(); setRecuperando(true) }}
+              >
                 Esqueci minha senha
               </a>
             )}

@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import Layout from './components/Layout'
 import Login from './pages/Login'
+import NovaSenha from './pages/NovaSenha'
 import Pendente from './pages/Pendente'
 import Home from './pages/Home'
 import Caronas from './pages/Caronas'
@@ -19,13 +20,17 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [estado, setEstado] = useState<Estado | null>(null)
+  const [recuperando, setRecuperando] = useState(false)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session)
       setCarregando(false)
     })
-    const { data } = supabase.auth.onAuthStateChange((_evento, s) => setSession(s))
+    const { data } = supabase.auth.onAuthStateChange((evento, s) => {
+      setSession(s)
+      if (evento === 'PASSWORD_RECOVERY') setRecuperando(true)
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 
@@ -53,10 +58,11 @@ export default function App() {
 
   if (carregando) return <p style={{ padding: 'var(--space-lg)' }}>Carregando...</p>
   if (!session) return <Login />
+  if (recuperando) return <NovaSenha onConcluir={() => setRecuperando(false)} />
   if (!estado) return <p style={{ padding: 'var(--space-lg)' }}>Carregando...</p>
   if (!estado.aprovado) return <Pendente onVerificar={verificar} />
 
-    return (
+  return (
     <Routes>
       <Route element={<Layout admin={estado.admin} />}>
         <Route path="/" element={<Home />} />
