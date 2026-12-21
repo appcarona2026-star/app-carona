@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 
 type Cadastro = {
@@ -69,6 +70,7 @@ export default function Aprovacoes() {
     <main className="pagina">
       <h1>Aprovar cadastros</h1>
       <p>Confirme quem é a pessoa antes de aprovar. Só membros devem entrar.</p>
+      <Link to="/admin/celulas" className="botao botao-principal espaco-v">Gerenciar células</Link>
       {erro && <p role="alert" className="erro">{erro}</p>}
 
       <h2>Código de convite</h2>
