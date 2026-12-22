@@ -9,6 +9,7 @@ import Chip from '../components/Chip'
 
 type Pedido = {
   id: string
+  passageiro_id: string
   bairro: string
   horario: string
   qtd_pessoas: number
@@ -24,11 +25,12 @@ export default function Pedidos() {
   const [erro, setErro] = useState('')
   const [sucesso, setSucesso] = useState('')
   const [carregando, setCarregando] = useState(false)
+  const [meuId, setMeuId] = useState<string | null>(null)
 
   async function carregar() {
     const { data, error } = await supabase
       .from('pedidos')
-      .select('id, bairro, horario, qtd_pessoas, perfis(nome, telefone)')
+      .select('id, passageiro_id, bairro, horario, qtd_pessoas, perfis(nome, telefone)')
       .eq('ativo', true)
       .order('horario')
     if (!error && data) setPedidos(data as unknown as Pedido[])
@@ -36,7 +38,20 @@ export default function Pedidos() {
 
   useEffect(() => {
     carregar()
+    supabase.auth.getUser().then(({ data }) => setMeuId(data.user?.id ?? null))
   }, [])
+
+  async function cancelar(id: string) {
+    if (!window.confirm('Cancelar este pedido? Ele deixa de aparecer para todos.')) return
+    setErro('')
+    const { error } = await supabase.from('pedidos').update({ ativo: false }).eq('id', id)
+    if (error) {
+      setErro('Não foi possível cancelar o pedido. Tente novamente.')
+      console.error(error)
+      return
+    }
+    carregar()
+  }
 
   async function publicar(e: React.FormEvent) {
     e.preventDefault()
@@ -140,6 +155,9 @@ export default function Pedidos() {
         </Card>
       )}
 
+      {!mostrarForm && erro && <Alert type="error" title="Erro" style={{ marginBottom: 'var(--space-md)' }}>{erro}</Alert>}
+      {!mostrarForm && sucesso && <Alert type="success" title="Sucesso" style={{ marginBottom: 'var(--space-md)' }}>{sucesso}</Alert>}
+
       <div style={{ marginBottom: 'var(--space-md)' }}>
         <h2 style={{ fontSize: 'var(--text-lg)', marginBottom: 'var(--space-md)' }}>
           Pedidos abertos ({pedidos.length})
@@ -162,6 +180,7 @@ export default function Pedidos() {
           {pedidos.map((p) => {
             const nome = p.perfis?.nome ?? 'Irmão(ã)'
             const tel = (p.perfis?.telefone ?? '').replace(/\D/g, '')
+            const meu = p.passageiro_id === meuId
             const msg = encodeURIComponent(`Olá, ${nome}! Vi seu pedido de carona pelo app. Posso te levar do ${p.bairro} às ${p.horario.slice(0, 5)}.`)
 
             return (
@@ -181,11 +200,18 @@ export default function Pedidos() {
                   </div>
                 </div>
 
-                <div style={{ marginBottom: 'var(--space-md)' }}>
+                <div style={{ marginBottom: 'var(--space-md)', display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
                   <Chip label={`${p.qtd_pessoas} ${p.qtd_pessoas === 1 ? 'pessoa' : 'pessoas'}`} />
+                  {meu && <Chip label="Seu pedido" />}
                 </div>
 
-                {tel && (
+                {meu && (
+                  <Button variant="secondary" size="sm" fullWidth onClick={() => cancelar(p.id)}>
+                    Cancelar pedido
+                  </Button>
+                )}
+
+                {tel && !meu && (
                   <Button
                     variant="whatsapp"
                     size="sm"
