@@ -155,7 +155,7 @@ export default function Home() {
                 variant="secondary"
                 size="sm"
                 fullWidth
-                onClick={() => navigate('/pedidos')}
+                onClick={() => navigate('/pedir')}
               >
                 Pedir
               </Button>
