@@ -1,0 +1,10 @@
+/* Pino do mapa na administração de células */
+.pino-admin {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #d4a437;
+  border: 3px solid #8a6414;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  box-sizing: border-box;
+}
