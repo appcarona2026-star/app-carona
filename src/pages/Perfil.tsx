@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { localizarEndereco, mascaraCep } from '../lib/endereco'
 import Button from '../components/Button'
 import Card from '../components/Card'
 import Avatar from '../components/Avatar'
 import Input from '../components/Input'
 import Alert from '../components/Alert'
+import CampoCep from '../components/CampoCep'
 
 function reduzir(arquivo: File): Promise<Blob> {
   return new Promise((resolve, reject) => {
@@ -34,6 +36,16 @@ export default function Perfil() {
   const [carregando, setCarregando] = useState(false)
   const [enviandoFoto, setEnviandoFoto] = useState(false)
 
+  // Endereço privado (só a própria pessoa vê)
+  const [cep, setCep] = useState('')
+  const [rua, setRua] = useState('')
+  const [numero, setNumero] = useState('')
+  const [cidade, setCidade] = useState('Ribeirão Preto')
+  const [uf, setUf] = useState('SP')
+  const [salvandoEnd, setSalvandoEnd] = useState(false)
+  const [msgEnd, setMsgEnd] = useState('')
+  const [erroEnd, setErroEnd] = useState('')
+
   useEffect(() => {
     async function carregar() {
       const { data: u } = await supabase.auth.getUser()
@@ -45,6 +57,18 @@ export default function Perfil() {
         setTelefone(data.telefone ?? '')
         setBairro(data.bairro ?? '')
         setFoto(data.foto_url ?? null)
+      }
+      const { data: end } = await supabase
+        .from('enderecos_usuarios')
+        .select('cep, rua, numero, bairro, cidade, uf')
+        .maybeSingle()
+      if (end) {
+        setCep(end.cep ? mascaraCep(end.cep) : '')
+        setRua(end.rua ?? '')
+        setNumero(end.numero ?? '')
+        setCidade(end.cidade ?? 'Ribeirão Preto')
+        setUf(end.uf ?? 'SP')
+        if (end.bairro) setBairro((atual) => atual || end.bairro)
       }
     }
     carregar()
@@ -115,6 +139,77 @@ export default function Perfil() {
     setCarregando(false)
   }
 
+  async function salvarEndereco(e: React.FormEvent) {
+    e.preventDefault()
+    setErroEnd('')
+    setMsgEnd('')
+    if (rua.trim().length < 3 || bairro.trim().length < 2) {
+      setErroEnd('Digite o CEP, ou preencha a rua e o bairro.')
+      return
+    }
+    setSalvandoEnd(true)
+    try {
+      const { data: u } = await supabase.auth.getUser()
+      if (!u.user) throw new Error('Usuário não autenticado')
+
+      let lat: number | null = null
+      let lng: number | null = null
+      try {
+        const achou = await localizarEndereco({ rua, numero, bairro, cidade, uf })
+        if (achou) {
+          lat = achou.lat
+          lng = achou.lng
+        }
+      } catch {
+        // sem localização no mapa: o endereço é salvo mesmo assim
+      }
+
+      const { error } = await supabase.from('enderecos_usuarios').upsert({
+        user_id: u.user.id,
+        cep: cep.replace(/\D/g, '') || null,
+        rua: rua.trim(),
+        numero: numero.trim(),
+        bairro: bairro.trim(),
+        cidade: cidade.trim(),
+        uf: uf.trim(),
+        latitude: lat,
+        longitude: lng,
+        atualizado_em: new Date().toISOString(),
+      })
+      if (error) throw error
+
+      await supabase.from('perfis').update({ bairro: bairro.trim() }).eq('id', u.user.id)
+
+      setMsgEnd(
+        lat !== null
+          ? 'Endereço salvo. Agora a aba Células pode usar "Meu endereço salvo".'
+          : 'Endereço salvo, mas não consegui localizá-lo no mapa. Na aba Células, use o CEP para buscar.',
+      )
+    } catch (err) {
+      console.error(err)
+      setErroEnd('Não foi possível salvar o endereço. Tente novamente.')
+    } finally {
+      setSalvandoEnd(false)
+    }
+  }
+
+  async function apagarEndereco() {
+    if (!window.confirm('Apagar o seu endereço salvo?')) return
+    setErroEnd('')
+    setMsgEnd('')
+    const { data: u } = await supabase.auth.getUser()
+    if (!u.user) return
+    const { error } = await supabase.from('enderecos_usuarios').delete().eq('user_id', u.user.id)
+    if (error) {
+      setErroEnd('Não foi possível apagar agora. Tente novamente.')
+      return
+    }
+    setCep('')
+    setRua('')
+    setNumero('')
+    setMsgEnd('Endereço apagado.')
+  }
+
   return (
     <main className="pagina">
       <section style={{ marginBottom: 'var(--space-xl)' }}>
@@ -141,7 +236,7 @@ export default function Perfil() {
           cursor: 'pointer',
           marginBottom: 'var(--space-md)',
         }}>
-                    <input
+          <input
             id="foto-perfil"
             type="file"
             accept="image/*"
@@ -149,7 +244,7 @@ export default function Perfil() {
             disabled={enviandoFoto}
             style={{ display: 'none' }}
           />
-                    <Button
+          <Button
             variant="primary"
             size="sm"
             isLoading={enviandoFoto}
@@ -223,6 +318,62 @@ export default function Perfil() {
           {carregando ? 'Salvando...' : 'Salvar cadastro'}
         </Button>
       </form>
+
+      {/* Meu endereço (privado) */}
+      <Card style={{ marginTop: 'var(--space-xl)' }}>
+        <h3 style={{ fontSize: 'var(--text-base)', marginBottom: 'var(--space-sm)' }}>Meu endereço</h3>
+        <p style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
+          Usado só para sugerir a célula mais próxima da sua casa. Só você vê este endereço: ele não aparece para os outros membros.
+        </p>
+
+        <form onSubmit={salvarEndereco}>
+          <CampoCep
+            valor={cep}
+            onMudar={setCep}
+            onEndereco={(e) => {
+              setRua(e.rua)
+              setBairro(e.bairro)
+              setCidade(e.cidade)
+              setUf(e.uf)
+            }}
+          />
+
+          <Input
+            label="Rua"
+            value={rua}
+            onChange={(e) => setRua(e.target.value)}
+            style={{ marginBottom: 'var(--space-md)' }}
+          />
+
+          <Input
+            label="Número"
+            value={numero}
+            onChange={(e) => setNumero(e.target.value)}
+            style={{ marginBottom: 'var(--space-md)' }}
+          />
+
+          {erroEnd && (
+            <Alert type="error" title="Erro" style={{ marginBottom: 'var(--space-md)' }}>
+              {erroEnd}
+            </Alert>
+          )}
+
+          {msgEnd && (
+            <Alert type="success" title="Sucesso" style={{ marginBottom: 'var(--space-md)' }}>
+              {msgEnd}
+            </Alert>
+          )}
+
+          <div style={{ display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
+            <Button variant="primary" size="md" type="submit" isLoading={salvandoEnd}>
+              {salvandoEnd ? 'Salvando...' : 'Salvar endereço'}
+            </Button>
+            <Button variant="tertiary" size="md" type="button" onClick={apagarEndereco}>
+              Apagar meu endereço
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       {/* Informações Adicionais */}
       <Card style={{ marginTop: 'var(--space-xl)' }}>

@@ -1,239 +1,237 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import { supabase } from '../lib/supabase'
-import Button from '../components/Button'
-import Card from '../components/Card'
-import Avatar from '../components/Avatar'
+import { localizarEndereco } from '../lib/endereco'
+import CampoCep from '../components/CampoCep'
 import Input from '../components/Input'
-import Alert from '../components/Alert'
-import Chip from '../components/Chip'
 
-type Carona = {
+type Celula = {
   id: string
-  bairro: string
-  endereco: string
-  horario: string
-  vagas: number
-  perfis: { nome: string; telefone: string } | null
+  nome: string
+  lider: string
+  telefone_lider: string | null
+  endereco: string | null
+  bairro: string | null
+  dia_semana: string | null
+  horario: string | null
+  latitude: number | null
+  longitude: number | null
+}
+type Item = Celula & { km: number | null }
+
+// Cores dos pinos do mapa: vêm do tema (src/styles/tema.css)
+function cor(variavel: string) {
+  return getComputedStyle(document.documentElement).getPropertyValue(variavel).trim()
 }
 
-export default function Caronas() {
-  const [caronas, setCaronas] = useState<Carona[]>([])
-  const [mostrarForm, setMostrarForm] = useState(false)
-  const [bairro, setBairro] = useState('')
-  const [endereco, setEndereco] = useState('')
-  const [horario, setHorario] = useState('')
-  const [vagas, setVagas] = useState(2)
-  const [erro, setErro] = useState('')
-  const [sucesso, setSucesso] = useState('')
-  const [aberto, setAberto] = useState<string | null>(null)
-  const [carregando, setCarregando] = useState(false)
+function distanciaKm(a: [number, number], b: [number, number]) {
+  const r = (g: number) => (g * Math.PI) / 180
+  const dLat = r(b[0] - a[0])
+  const dLng = r(b[1] - a[1])
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLng / 2) ** 2
+  return 12742 * Math.asin(Math.sqrt(h))
+}
 
-  async function carregar() {
-    const { data, error } = await supabase
-      .from('caronas')
-      .select('id, bairro, endereco, horario, vagas, perfis(nome, telefone)')
-      .eq('ativa', true)
-      .order('horario')
-    if (!error && data) setCaronas(data as unknown as Carona[])
-  }
+export default function Celulas() {
+  const [celulas, setCelulas] = useState<Celula[]>([])
+  const [lista, setLista] = useState<Item[]>([])
+  const [cep, setCep] = useState('')
+  const [rua, setRua] = useState('')
+  const [numero, setNumero] = useState('')
+  const [bairro, setBairro] = useState('')
+  const [cidade, setCidade] = useState('Ribeirão Preto')
+  const [uf, setUf] = useState('SP')
+  const [salvo, setSalvo] = useState<[number, number] | null>(null)
+  const [erro, setErro] = useState('')
+  const [buscando, setBuscando] = useState(false)
+  const [buscou, setBuscou] = useState(false)
+  const divMapa = useRef<HTMLDivElement>(null)
+  const mapaRef = useRef<L.Map | null>(null)
+  const grupoRef = useRef<L.LayerGroup | null>(null)
+  const usuarioRef = useRef<L.CircleMarker | null>(null)
 
   useEffect(() => {
-    carregar()
+    supabase.from('celulas').select('*').order('nome').then(({ data }) => {
+      const dados = (data ?? []) as Celula[]
+      setCelulas(dados)
+      setLista(dados.map((c) => ({ ...c, km: null })))
+    })
+    supabase
+      .from('enderecos_usuarios')
+      .select('latitude, longitude')
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data && data.latitude !== null && data.longitude !== null) {
+          setSalvo([data.latitude, data.longitude])
+        }
+      })
   }, [])
 
-  async function publicar(e: React.FormEvent) {
+  useEffect(() => {
+    const mapa = L.map(divMapa.current!).setView([-21.1775, -47.8103], 12)
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap',
+    }).addTo(mapa)
+    mapaRef.current = mapa
+    return () => {
+      mapa.remove()
+      mapaRef.current = null
+      grupoRef.current = null
+      usuarioRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    const mapa = mapaRef.current
+    if (!mapa) return
+    grupoRef.current?.remove()
+    const grupo = L.layerGroup().addTo(mapa)
+    celulas.forEach((c) => {
+      if (c.latitude == null || c.longitude == null) return
+      const marcador = L.circleMarker([c.latitude, c.longitude], {
+        radius: 9,
+        color: cor('--cor-pino-celula-borda') || '#8a6414',
+        fillColor: cor('--cor-pino-celula') || '#d4a437',
+        fillOpacity: 0.9,
+      })
+      const texto = document.createElement('div')
+      texto.textContent = `${c.nome} · ${c.bairro ?? ''}`
+      marcador.bindPopup(texto)
+      marcador.addTo(grupo)
+    })
+    grupoRef.current = grupo
+  }, [celulas])
+
+  function aplicar(coords: [number, number]) {
+    const itens: Item[] = celulas.map((c) => ({
+      ...c,
+      km: c.latitude != null && c.longitude != null ? distanciaKm(coords, [c.latitude, c.longitude]) : null,
+    }))
+    itens.sort((a, b) => (a.km ?? 1e9) - (b.km ?? 1e9))
+    setLista(itens)
+    setBuscou(true)
+
+    const mapa = mapaRef.current
+    if (!mapa) return
+    usuarioRef.current?.remove()
+    const azul = cor('--cor-pino-voce') || '#1d5fa8'
+    usuarioRef.current = L.circleMarker(coords, { radius: 9, color: azul, fillColor: azul, fillOpacity: 0.9 })
+      .addTo(mapa)
+      .bindTooltip('Você')
+    const perto = itens[0]
+    if (perto && perto.latitude != null && perto.longitude != null) {
+      mapa.fitBounds(L.latLngBounds([coords, [perto.latitude, perto.longitude]]), { padding: [40, 40] })
+    } else {
+      mapa.setView(coords, 14)
+    }
+  }
+
+  async function buscarEndereco(e: React.FormEvent) {
     e.preventDefault()
     setErro('')
-    setSucesso('')
-    setCarregando(true)
-
-    const { data: u } = await supabase.auth.getUser()
-    if (!u.user) {
-      setErro('Usuário não autenticado')
-      setCarregando(false)
+    if (rua.trim().length < 3 || bairro.trim().length < 2) {
+      setErro('Digite o CEP, ou preencha a rua e o bairro.')
       return
     }
-
-    const { error } = await supabase.from('caronas').insert({
-      motorista_id: u.user.id,
-      bairro: bairro.trim(),
-      endereco: endereco.trim(),
-      horario,
-      vagas,
-    })
-
-    if (error) {
-      setErro('Não foi possível publicar a carona. Tente novamente.')
-      console.error(error)
-    } else {
-      setSucesso('Carona publicada com sucesso')
-      setBairro('')
-      setEndereco('')
-      setHorario('')
-      setVagas(2)
-      setMostrarForm(false)
-      carregar()
-      setTimeout(() => setSucesso(''), 4000)
+    setBuscando(true)
+    try {
+      const achou = await localizarEndereco({ rua, numero, bairro, cidade, uf })
+      if (!achou) {
+        setErro('Não encontrei esse endereço. Confira o CEP e o número, ou use "Usar minha localização".')
+        return
+      }
+      aplicar([achou.lat, achou.lng])
+    } catch {
+      setErro('Não foi possível buscar o endereço agora. Tente de novo.')
+    } finally {
+      setBuscando(false)
     }
-    setCarregando(false)
+  }
+
+  function usarLocalizacao() {
+    setErro('')
+    navigator.geolocation.getCurrentPosition(
+      (pos) => aplicar([pos.coords.latitude, pos.coords.longitude]),
+      () => setErro('Não foi possível pegar sua localização. Digite o CEP.'),
+    )
   }
 
   return (
     <main className="pagina">
-      <section style={{ marginBottom: 'var(--space-lg)' }}>
-        <h1>Oferecer Carona</h1>
-        <p style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--space-lg)' }}>
-          Compartilhe sua viagem e conecte com membros da comunidade
-        </p>
-      </section>
+      <h1>Encontrar célula</h1>
+      <p>Digite o CEP da sua casa e veja a célula mais perto de você.</p>
 
-      <Button
-        variant="primary"
-        size="lg"
-        fullWidth
-        onClick={() => setMostrarForm(!mostrarForm)}
-        style={{ marginBottom: 'var(--space-lg)' }}
-      >
-        {mostrarForm ? '✕ Cancelar' : '+ Oferecer carona'}
-      </Button>
+      <form onSubmit={buscarEndereco}>
+        <CampoCep
+          valor={cep}
+          onMudar={setCep}
+          onEndereco={(e) => {
+            setRua(e.rua)
+            setBairro(e.bairro)
+            setCidade(e.cidade)
+            setUf(e.uf)
+          }}
+        />
+        <Input
+          label="Rua"
+          value={rua}
+          onChange={(e) => setRua(e.target.value)}
+          style={{ marginBottom: 'var(--space-md)' }}
+        />
+        <Input
+          label="Número"
+          value={numero}
+          onChange={(e) => setNumero(e.target.value)}
+          style={{ marginBottom: 'var(--space-md)' }}
+        />
+        <Input
+          label="Bairro"
+          value={bairro}
+          onChange={(e) => setBairro(e.target.value)}
+          style={{ marginBottom: 'var(--space-md)' }}
+        />
+        {erro && <p role="alert" className="erro">{erro}</p>}
+        <div className="acoes acoes-folga">
+          <button disabled={buscando} className="botao botao-principal">
+            {buscando ? 'Buscando...' : 'Buscar célula'}
+          </button>
+          <button type="button" className="botao" onClick={usarLocalizacao}>Usar minha localização</button>
+          {salvo && (
+            <button type="button" className="botao" onClick={() => aplicar(salvo)}>Usar meu endereço salvo</button>
+          )}
+        </div>
+      </form>
 
-      {mostrarForm && (
-        <Card variant="highlighted" style={{ marginBottom: 'var(--space-lg)' }}>
-          <form onSubmit={publicar}>
-            <Input
-              label="Bairro onde você mora"
-              value={bairro}
-              onChange={(e) => setBairro(e.target.value)}
-              placeholder="Ex: Centro"
-              required
-              style={{ marginBottom: 'var(--space-md)' }}
-            />
-
-            <Input
-              label="Endereço ou ponto de saída"
-              value={endereco}
-              onChange={(e) => setEndereco(e.target.value)}
-              placeholder="Ex: Rua Principal, 100"
-              required
-              style={{ marginBottom: 'var(--space-md)' }}
-            />
-
-            <Input
-              label="Horário de saída"
-              type="time"
-              value={horario}
-              onChange={(e) => setHorario(e.target.value)}
-              required
-              style={{ marginBottom: 'var(--space-md)' }}
-            />
-
-            <Input
-              label="Número de vagas"
-              type="number"
-              min={1}
-              max={8}
-              value={vagas}
-              onChange={(e) => setVagas(Number(e.target.value))}
-              required
-              style={{ marginBottom: 'var(--space-md)' }}
-            />
-
-            {erro && <Alert type="error" title="Erro" style={{ marginBottom: 'var(--space-md)' }}>{erro}</Alert>}
-            {sucesso && <Alert type="success" title="Sucesso" style={{ marginBottom: 'var(--space-md)' }}>{sucesso}</Alert>}
-
-            <Button
-              variant="primary"
-              size="lg"
-              fullWidth
-              type="submit"
-              isLoading={carregando}
-            >
-              {carregando ? 'Publicando...' : 'Publicar carona'}
-            </Button>
-          </form>
-        </Card>
-      )}
-
-      <div style={{ marginBottom: 'var(--space-md)' }}>
-        <h2 style={{ fontSize: 'var(--text-lg)', marginBottom: 'var(--space-md)' }}>
-          Vagas disponíveis ({caronas.length})
-        </h2>
+      <div className="mapa-caixa">
+        <div ref={divMapa} className="mapa" />
       </div>
 
-      {caronas.length === 0 ? (
-        <Card variant="highlighted" style={{ textAlign: 'center', padding: 'var(--space-xl)' }}>
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-gold-primary)" strokeWidth="1.5" style={{ margin: '0 auto', marginBottom: 'var(--space-md)' }}>
-            <path d="M18 8h1a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-10a4 4 0 0 1 4-4h1" />
-            <circle cx="7" cy="20" r="2" />
-            <circle cx="17" cy="20" r="2" />
-            <path d="M6 8V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" />
-          </svg>
-          <p style={{ color: 'var(--color-text-secondary)' }}>Nenhuma carona disponível no momento</p>
-          <p style={{ color: 'var(--color-text-tertiary)', fontSize: 'var(--text-sm)' }}>
-            Seja o primeiro a oferecer uma carona para a comunidade!
-          </p>
-        </Card>
-      ) : (
-        <div className="lista">
-          {caronas.map((c) => {
-            const nome = c.perfis?.nome ?? 'Motorista'
-            const tel = (c.perfis?.telefone ?? '').replace(/\D/g, '')
-            const msg = encodeURIComponent(`Olá, ${nome}! Vi sua carona do ${c.bairro} às ${c.horario.slice(0, 5)} no app. Ainda tem vaga?`)
-
-            return (
-              <Card key={c.id} variant="default">
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-md)', marginBottom: 'var(--space-md)' }}>
-                  <Avatar initial={nome} size="md" />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 'var(--text-lg)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-xs)' }}>
-                      {nome}
-                    </div>
-                    <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', marginBottom: '0.25rem' }}>
-                      📍 Sai do bairro <strong>{c.bairro}</strong>
-                    </div>
-                    <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)' }}>
-                      🕘 às <strong>{c.horario.slice(0, 5)}</strong>
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ marginBottom: 'var(--space-md)' }}>
-                  <Chip label={`${c.vagas} ${c.vagas === 1 ? 'vaga' : 'vagas'}`} />
-                </div>
-
-                {aberto === c.id && (
-                  <Alert type="info" style={{ marginBottom: 'var(--space-md)' }}>
-                    <strong>Local de saída:</strong> {c.endereco}
-                  </Alert>
-                )}
-
-                <div style={{ display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
-                  <Button
-                    variant={aberto === c.id ? 'secondary' : 'tertiary'}
-                    size="sm"
-                    onClick={() => setAberto(aberto === c.id ? null : c.id)}
-                  >
-                    {aberto === c.id ? 'Ocultar' : 'Ver'} endereço
-                  </Button>
-
-                  {tel && (
-                    <a
-                      href={`https://wa.me/55${tel}?text=${msg}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      style={{ textDecoration: 'none', flex: 1, minWidth: '120px' }}
-                    >
-                      <Button variant="whatsapp" size="sm" fullWidth>
-                        Chamar
-                      </Button>
-                    </a>
-                  )}
-                </div>
-              </Card>
-            )
-          })}
-        </div>
-      )}
+      <h2>{buscou ? 'Células por distância' : 'Todas as células'}</h2>
+      {lista.map((c, i) => {
+        const tel = (c.telefone_lider ?? '').replace(/\D/g, '')
+        const msg = encodeURIComponent(`Olá, ${c.lider}! Encontrei a ${c.nome} pelo app e gostaria de participar.`)
+        return (
+          <div key={c.id} className="cartao">
+            <div className="linha-topo">
+              <strong>{c.nome}</strong>
+              {buscou && i === 0 && c.km != null && <span className="selo">Mais próxima</span>}
+            </div>
+            <div>{c.bairro} · {c.dia_semana}, {c.horario}</div>
+            <div>Líder: {c.lider}</div>
+            {c.endereco && <div>{c.endereco}</div>}
+            {c.km != null && <div className="negrito">{c.km.toFixed(1).replace('.', ',')} km de você</div>}
+            {tel && (
+              <div className="acoes">
+                <a className="botao botao-whatsapp" href={`https://wa.me/55${tel}?text=${msg}`} target="_blank" rel="noreferrer">
+                  Falar com o líder
+                </a>
+              </div>
+            )}
+          </div>
+        )
+      })}
     </main>
   )
 }
