@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { supabase } from '../lib/supabase'
+import { localizarEndereco } from '../lib/endereco'
+import CampoCep from '../components/CampoCep'
+import Input from '../components/Input'
 
 type Celula = {
   id: string
@@ -33,7 +36,13 @@ function distanciaKm(a: [number, number], b: [number, number]) {
 export default function Celulas() {
   const [celulas, setCelulas] = useState<Celula[]>([])
   const [lista, setLista] = useState<Item[]>([])
-  const [endereco, setEndereco] = useState('')
+  const [cep, setCep] = useState('')
+  const [rua, setRua] = useState('')
+  const [numero, setNumero] = useState('')
+  const [bairro, setBairro] = useState('')
+  const [cidade, setCidade] = useState('Ribeirão Preto')
+  const [uf, setUf] = useState('SP')
+  const [salvo, setSalvo] = useState<[number, number] | null>(null)
   const [erro, setErro] = useState('')
   const [buscando, setBuscando] = useState(false)
   const [buscou, setBuscou] = useState(false)
@@ -48,6 +57,15 @@ export default function Celulas() {
       setCelulas(dados)
       setLista(dados.map((c) => ({ ...c, km: null })))
     })
+    supabase
+      .from('enderecos_usuarios')
+      .select('latitude, longitude')
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data && data.latitude !== null && data.longitude !== null) {
+          setSalvo([data.latitude, data.longitude])
+        }
+      })
   }, [])
 
   useEffect(() => {
@@ -72,7 +90,12 @@ export default function Celulas() {
     const grupo = L.layerGroup().addTo(mapa)
     celulas.forEach((c) => {
       if (c.latitude == null || c.longitude == null) return
-      const marcador = L.circleMarker([c.latitude, c.longitude], { radius: 9, color: cor('--cor-pino-celula-borda'), fillColor: cor('--cor-pino-celula'), fillOpacity: 0.9 })
+      const marcador = L.circleMarker([c.latitude, c.longitude], {
+        radius: 9,
+        color: cor('--cor-pino-celula-borda') || '#8a6414',
+        fillColor: cor('--cor-pino-celula') || '#d4a437',
+        fillOpacity: 0.9,
+      })
       const texto = document.createElement('div')
       texto.textContent = `${c.nome} · ${c.bairro ?? ''}`
       marcador.bindPopup(texto)
@@ -93,7 +116,8 @@ export default function Celulas() {
     const mapa = mapaRef.current
     if (!mapa) return
     usuarioRef.current?.remove()
-    usuarioRef.current = L.circleMarker(coords, { radius: 9, color: cor('--cor-pino-voce'), fillColor: cor('--cor-pino-voce'), fillOpacity: 0.9 })
+    const azul = cor('--cor-pino-voce') || '#1d5fa8'
+    usuarioRef.current = L.circleMarker(coords, { radius: 9, color: azul, fillColor: azul, fillOpacity: 0.9 })
       .addTo(mapa)
       .bindTooltip('Você')
     const perto = itens[0]
@@ -107,20 +131,18 @@ export default function Celulas() {
   async function buscarEndereco(e: React.FormEvent) {
     e.preventDefault()
     setErro('')
-    if (endereco.trim().length < 5) {
-      setErro('Digite seu endereço, com rua e número.')
+    if (rua.trim().length < 3 || bairro.trim().length < 2) {
+      setErro('Digite o CEP, ou preencha a rua e o bairro.')
       return
     }
     setBuscando(true)
     try {
-      const consulta = /ribeir/i.test(endereco) ? endereco : `${endereco}, Ribeirão Preto, SP`
-      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(consulta)}`)
-      const d = await r.json()
-      if (!d.length) {
-        setErro('Não encontrei esse endereço. Tente com rua, número e bairro.')
+      const achou = await localizarEndereco({ rua, numero, bairro, cidade, uf })
+      if (!achou) {
+        setErro('Não encontrei esse endereço. Confira o CEP e o número, ou use "Usar minha localização".')
         return
       }
-      aplicar([parseFloat(d[0].lat), parseFloat(d[0].lon)])
+      aplicar([achou.lat, achou.lng])
     } catch {
       setErro('Não foi possível buscar o endereço agora. Tente de novo.')
     } finally {
@@ -132,25 +154,53 @@ export default function Celulas() {
     setErro('')
     navigator.geolocation.getCurrentPosition(
       (pos) => aplicar([pos.coords.latitude, pos.coords.longitude]),
-      () => setErro('Não foi possível pegar sua localização. Digite o endereço.'),
+      () => setErro('Não foi possível pegar sua localização. Digite o CEP.'),
     )
   }
 
   return (
     <main className="pagina">
       <h1>Encontrar célula</h1>
-      <p>Digite seu endereço e veja a célula mais perto da sua casa.</p>
+      <p>Digite o CEP da sua casa e veja a célula mais perto de você.</p>
 
       <form onSubmit={buscarEndereco}>
-        <label>Seu endereço
-          <input className="campo" value={endereco} onChange={(e) => setEndereco(e.target.value)} placeholder="Ex.: Rua Exemplo, 100, Centro" />
-        </label>
+        <CampoCep
+          valor={cep}
+          onMudar={setCep}
+          onEndereco={(e) => {
+            setRua(e.rua)
+            setBairro(e.bairro)
+            setCidade(e.cidade)
+            setUf(e.uf)
+          }}
+        />
+        <Input
+          label="Rua"
+          value={rua}
+          onChange={(e) => setRua(e.target.value)}
+          style={{ marginBottom: 'var(--space-md)' }}
+        />
+        <Input
+          label="Número"
+          value={numero}
+          onChange={(e) => setNumero(e.target.value)}
+          style={{ marginBottom: 'var(--space-md)' }}
+        />
+        <Input
+          label="Bairro"
+          value={bairro}
+          onChange={(e) => setBairro(e.target.value)}
+          style={{ marginBottom: 'var(--space-md)' }}
+        />
         {erro && <p role="alert" className="erro">{erro}</p>}
         <div className="acoes acoes-folga">
           <button disabled={buscando} className="botao botao-principal">
             {buscando ? 'Buscando...' : 'Buscar célula'}
           </button>
           <button type="button" className="botao" onClick={usarLocalizacao}>Usar minha localização</button>
+          {salvo && (
+            <button type="button" className="botao" onClick={() => aplicar(salvo)}>Usar meu endereço salvo</button>
+          )}
         </div>
       </form>
 
@@ -166,9 +216,7 @@ export default function Celulas() {
           <div key={c.id} className="cartao">
             <div className="linha-topo">
               <strong>{c.nome}</strong>
-              {buscou && i === 0 && c.km != null && (
-                <span className="selo">Mais próxima</span>
-              )}
+              {buscou && i === 0 && c.km != null && <span className="selo">Mais próxima</span>}
             </div>
             <div>{c.bairro} · {c.dia_semana}, {c.horario}</div>
             <div>Líder: {c.lider}</div>
