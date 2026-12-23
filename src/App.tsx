@@ -13,6 +13,7 @@ import Celulas from './pages/Celulas'
 import Perfil from './pages/Perfil'
 import Aprovacoes from './pages/Aprovacoes'
 import AdminCelulas from './pages/AdminCelulas'
+import AdminCultos from './pages/AdminCultos'
 
 type Estado = { aprovado: boolean; admin: boolean }
 
@@ -72,6 +73,7 @@ export default function App() {
         <Route path="/perfil" element={<Perfil />} />
         {estado.admin && <Route path="/aprovacoes" element={<Aprovacoes />} />}
         {estado.admin && <Route path="/admin/celulas" element={<AdminCelulas />} />}
+        {estado.admin && <Route path="/admin/cultos" element={<AdminCultos />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

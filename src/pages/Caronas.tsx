@@ -8,10 +8,14 @@ import Input from '../components/Input'
 import Alert from '../components/Alert'
 import Chip from '../components/Chip'
 import CampoCep from '../components/CampoCep'
+import SeletorCulto from '../components/SeletorCulto'
+import { descreverCulto, jaPassou, useProximosCultos } from '../lib/cultos'
 
 type Carona = {
   id: string
   motorista_id: string
+  culto_id: string | null
+  cultos: { titulo: string; data: string; horario: string; local: string } | null
   bairro: string
   endereco: string
   horario: string
@@ -33,14 +37,20 @@ export default function Caronas() {
   const [aberto, setAberto] = useState<string | null>(null)
   const [carregando, setCarregando] = useState(false)
   const [meuId, setMeuId] = useState<string | null>(null)
+  const [cultoId, setCultoId] = useState<string | null>(null)
+  const cultos = useProximosCultos()
+  const escolhido = cultoId === null ? (cultos[0]?.id ?? '') : cultoId
 
   async function carregar() {
     const { data, error } = await supabase
       .from('caronas')
-      .select('id, motorista_id, bairro, endereco, horario, vagas, perfis(nome, telefone)')
+      .select('id, motorista_id, culto_id, bairro, endereco, horario, vagas, perfis(nome, telefone), cultos(titulo, data, horario, local)')
       .eq('ativa', true)
       .order('horario')
-    if (!error && data) setCaronas(data as unknown as Carona[])
+    if (!error && data) {
+      const lista = data as unknown as Carona[]
+      setCaronas(lista.filter((c) => !c.cultos || !jaPassou(c.cultos.data)))
+    }
   }
 
   useEffect(() => {
@@ -77,6 +87,7 @@ export default function Caronas() {
       motorista_id: u.user.id,
       bairro: bairro.trim(),
       endereco: juntar(rua, numero),
+      culto_id: escolhido || null,
       horario,
       vagas,
     })
@@ -90,6 +101,7 @@ export default function Caronas() {
       setRua('')
       setNumero('')
       setBairro('')
+      setCultoId(null)
       setHorario('')
       setVagas(2)
       setMostrarForm(false)
@@ -155,6 +167,8 @@ export default function Caronas() {
               required
               style={{ marginBottom: 'var(--space-md)' }}
             />
+
+            <SeletorCulto cultos={cultos} valor={escolhido} onMudar={setCultoId} />
 
             <Input
               label="Horário de saída"
@@ -230,9 +244,14 @@ export default function Caronas() {
                     <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', marginBottom: '0.25rem' }}>
                       📍 Sai do bairro <strong>{c.bairro}</strong>
                     </div>
-                    <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)' }}>
+                    <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', marginBottom: '0.25rem' }}>
                       🕘 às <strong>{c.horario.slice(0, 5)}</strong>
                     </div>
+                    {c.cultos && (
+                      <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)' }}>
+                        📅 {c.cultos.titulo}: <strong>{descreverCulto(c.cultos)}</strong>
+                      </div>
+                    )}
                   </div>
                 </div>
 

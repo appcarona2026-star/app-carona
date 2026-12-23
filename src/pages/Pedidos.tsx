@@ -6,10 +6,14 @@ import Avatar from '../components/Avatar'
 import Input from '../components/Input'
 import Alert from '../components/Alert'
 import Chip from '../components/Chip'
+import SeletorCulto from '../components/SeletorCulto'
+import { descreverCulto, jaPassou, useProximosCultos } from '../lib/cultos'
 
 type Pedido = {
   id: string
   passageiro_id: string
+  culto_id: string | null
+  cultos: { titulo: string; data: string; horario: string; local: string } | null
   bairro: string
   horario: string
   qtd_pessoas: number
@@ -26,14 +30,21 @@ export default function Pedidos() {
   const [sucesso, setSucesso] = useState('')
   const [carregando, setCarregando] = useState(false)
   const [meuId, setMeuId] = useState<string | null>(null)
+  const [cultoId, setCultoId] = useState<string | null>(null)
+  const cultos = useProximosCultos()
+  const escolhido = cultoId === null ? (cultos[0]?.id ?? '') : cultoId
+  const cultoEscolhido = cultos.find((c) => c.id === escolhido)
 
   async function carregar() {
     const { data, error } = await supabase
       .from('pedidos')
-      .select('id, passageiro_id, bairro, horario, qtd_pessoas, perfis(nome, telefone)')
+      .select('id, passageiro_id, culto_id, bairro, horario, qtd_pessoas, perfis(nome, telefone), cultos(titulo, data, horario, local)')
       .eq('ativo', true)
       .order('horario')
-    if (!error && data) setPedidos(data as unknown as Pedido[])
+    if (!error && data) {
+      const lista = data as unknown as Pedido[]
+      setPedidos(lista.filter((p) => !p.cultos || !jaPassou(p.cultos.data)))
+    }
   }
 
   useEffect(() => {
@@ -69,7 +80,8 @@ export default function Pedidos() {
     const { error } = await supabase.from('pedidos').insert({
       passageiro_id: u.user.id,
       bairro: bairro.trim(),
-      horario,
+      horario: cultoEscolhido ? cultoEscolhido.horario.slice(0, 5) : horario,
+      culto_id: cultoEscolhido ? cultoEscolhido.id : null,
       qtd_pessoas: qtd,
     })
 
@@ -79,6 +91,7 @@ export default function Pedidos() {
     } else {
       setSucesso('Pedido publicado. Aguarde motoristas responderem')
       setBairro('')
+      setCultoId(null)
       setHorario('')
       setQtd(1)
       setMostrarForm(false)
@@ -119,14 +132,18 @@ export default function Pedidos() {
               style={{ marginBottom: 'var(--space-md)' }}
             />
 
-            <Input
-              label="Horário do culto"
-              type="time"
-              value={horario}
-              onChange={(e) => setHorario(e.target.value)}
-              required
-              style={{ marginBottom: 'var(--space-md)' }}
-            />
+            <SeletorCulto cultos={cultos} valor={escolhido} onMudar={setCultoId} rotulo="Para qual culto você vai?" />
+
+            {!cultoEscolhido && (
+              <Input
+                label="Horário do culto"
+                type="time"
+                value={horario}
+                onChange={(e) => setHorario(e.target.value)}
+                required
+                style={{ marginBottom: 'var(--space-md)' }}
+              />
+            )}
 
             <Input
               label="Quantas pessoas"
@@ -195,7 +212,11 @@ export default function Pedidos() {
                       📍 Precisa do bairro <strong>{p.bairro}</strong>
                     </div>
                     <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)' }}>
-                      🕘 Para o culto às <strong>{p.horario.slice(0, 5)}</strong>
+                      {p.cultos ? (
+                        <>📅 {p.cultos.titulo}: <strong>{descreverCulto(p.cultos)}</strong></>
+                      ) : (
+                        <>🕘 Para o culto às <strong>{p.horario.slice(0, 5)}</strong></>
+                      )}
                     </div>
                   </div>
                 </div>

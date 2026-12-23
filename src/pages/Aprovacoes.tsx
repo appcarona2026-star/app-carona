@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import Button from '../components/Button'
+import Card from '../components/Card'
+import Avatar from '../components/Avatar'
+import Input from '../components/Input'
+import Alert from '../components/Alert'
+import Chip from '../components/Chip'
 
 type Cadastro = {
   id: string
@@ -12,6 +18,7 @@ type Cadastro = {
 }
 
 export default function Aprovacoes() {
+  const navigate = useNavigate()
   const [lista, setLista] = useState<Cadastro[]>([])
   const [erro, setErro] = useState('')
   const [codigo, setCodigo] = useState('')
@@ -57,63 +64,102 @@ export default function Aprovacoes() {
     else carregar()
   }
 
+  function abrirWhats(c: Cadastro) {
+    const tel = c.telefone.replace(/\D/g, '')
+    const msg = encodeURIComponent(`Olá, ${c.nome}! Recebi seu cadastro no app de caronas e estou confirmando que é você.`)
+    window.open(`https://wa.me/55${tel}?text=${msg}`, '_blank')
+  }
+
   const pendentes = lista.filter((c) => !c.aprovado)
   const aprovados = lista.filter((c) => c.aprovado)
 
-  function linkWhats(c: Cadastro) {
-    const tel = c.telefone.replace(/\D/g, '')
-    const msg = encodeURIComponent(`Olá, ${c.nome}! Recebi seu cadastro no app de caronas e estou confirmando que é você.`)
-    return `https://wa.me/55${tel}?text=${msg}`
+  function cartao(c: Cadastro, pendente: boolean) {
+    return (
+      <Card key={c.id} variant="default" style={{ marginBottom: 'var(--space-md)' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-md)', marginBottom: 'var(--space-md)' }}>
+          <Avatar initial={c.nome} size="md" />
+          <div style={{ flex: 1 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-sm)', alignItems: 'center', marginBottom: 'var(--space-xs)' }}>
+              <span style={{ fontSize: 'var(--text-lg)', fontWeight: 'var(--font-weight-bold)' }}>{c.nome}</span>
+              {c.admin && <Chip label="Responsável" />}
+            </div>
+            <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)' }}>
+              {c.telefone}{c.bairro ? ` · ${c.bairro}` : ''}
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
+          {pendente && (
+            <>
+              <Button variant="primary" size="sm" onClick={() => definir(c.id, true)}>Aprovar</Button>
+              <Button variant="whatsapp" size="sm" onClick={() => abrirWhats(c)}>Confirmar no WhatsApp</Button>
+            </>
+          )}
+          {!pendente && !c.admin && (
+            <Button variant="tertiary" size="sm" onClick={() => definir(c.id, false)}>Revogar acesso</Button>
+          )}
+        </div>
+      </Card>
+    )
   }
 
   return (
     <main className="pagina">
-      <h1>Aprovar cadastros</h1>
-      <p>Confirme quem é a pessoa antes de aprovar. Só membros devem entrar.</p>
-      <Link to="/admin/celulas" className="botao botao-principal espaco-v">Gerenciar células</Link>
-      {erro && <p role="alert" className="erro">{erro}</p>}
+      <section style={{ marginBottom: 'var(--space-lg)' }}>
+        <h1>Painel do responsável</h1>
+        <p style={{ color: 'var(--color-text-secondary)' }}>
+          Confirme quem é a pessoa antes de aprovar. Só membros devem entrar.
+        </p>
+      </section>
 
-      <h2>Código de convite</h2>
-      <div className="cartao">
-        <p>Quem digitar este código no cadastro entra sem precisar de aprovação.</p>
-        <p className="negrito">{codigo || '...'}</p>
-        <form onSubmit={trocarCodigo}>
-          <label>Novo código (mínimo 8 caracteres)
-            <input className="campo" value={novoCodigo} onChange={(e) => setNovoCodigo(e.target.value)} required minLength={8} />
-          </label>
-          {aviso && <p role="status" className="ok">{aviso}</p>}
-          <button className="botao">Trocar código</button>
-        </form>
+      <div style={{ display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap', marginBottom: 'var(--space-xl)' }}>
+        <Button variant="secondary" size="md" onClick={() => navigate('/admin/cultos')}>Gerenciar cultos</Button>
+        <Button variant="secondary" size="md" onClick={() => navigate('/admin/celulas')}>Gerenciar células</Button>
       </div>
 
-      <h2>Aguardando aprovação ({pendentes.length})</h2>
-      {pendentes.length === 0 && <p>Nenhum cadastro pendente.</p>}
-      {pendentes.map((c) => (
-        <div key={c.id} className="cartao">
-          <strong>{c.nome}</strong>
-          <div>{c.telefone}{c.bairro ? ` · ${c.bairro}` : ''}</div>
-          <div className="acoes">
-            <button className="botao botao-principal" onClick={() => definir(c.id, true)}>Aprovar</button>
-            <a className="botao botao-whatsapp" href={linkWhats(c)} target="_blank" rel="noreferrer">Confirmar no WhatsApp</a>
-          </div>
-        </div>
-      ))}
+      {erro && <Alert type="error" title="Erro" style={{ marginBottom: 'var(--space-lg)' }}>{erro}</Alert>}
 
-      <h2>Aprovados ({aprovados.length})</h2>
-      {aprovados.map((c) => (
-        <div key={c.id} className="cartao">
-          <div className="linha-topo">
-            <strong>{c.nome}</strong>
-            {c.admin && <span className="selo">Responsável</span>}
-          </div>
-          <div>{c.telefone}{c.bairro ? ` · ${c.bairro}` : ''}</div>
-          {!c.admin && (
-            <div className="acoes">
-              <button className="botao" onClick={() => definir(c.id, false)}>Revogar acesso</button>
-            </div>
-          )}
+      <h2 style={{ fontSize: 'var(--text-lg)', marginBottom: 'var(--space-md)' }}>Código de convite</h2>
+      <Card variant="highlighted" style={{ marginBottom: 'var(--space-xl)' }}>
+        <p style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
+          Quem digitar este código no cadastro entra sem precisar de aprovação.
+        </p>
+        <div style={{
+          fontSize: 'var(--text-lg)',
+          fontWeight: 'var(--font-weight-bold)',
+          letterSpacing: '0.08em',
+          color: 'var(--color-gold-primary)',
+          marginBottom: 'var(--space-lg)',
+        }}>
+          {codigo || '...'}
         </div>
-      ))}
+        <form onSubmit={trocarCodigo}>
+          <Input
+            label="Novo código (mínimo 8 caracteres)"
+            value={novoCodigo}
+            onChange={(e) => setNovoCodigo(e.target.value)}
+            required
+            minLength={8}
+            style={{ marginBottom: 'var(--space-md)' }}
+          />
+          {aviso && <Alert type="success" title="Sucesso" style={{ marginBottom: 'var(--space-md)' }}>{aviso}</Alert>}
+          <Button variant="secondary" size="md" type="submit">Trocar código</Button>
+        </form>
+      </Card>
+
+      <h2 style={{ fontSize: 'var(--text-lg)', marginBottom: 'var(--space-md)' }}>
+        Aguardando aprovação ({pendentes.length})
+      </h2>
+      {pendentes.length === 0 && (
+        <p style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--space-xl)' }}>Nenhum cadastro pendente.</p>
+      )}
+      {pendentes.map((c) => cartao(c, true))}
+
+      <h2 style={{ fontSize: 'var(--text-lg)', margin: 'var(--space-xl) 0 var(--space-md)' }}>
+        Aprovados ({aprovados.length})
+      </h2>
+      {aprovados.map((c) => cartao(c, false))}
     </main>
   )
 }
