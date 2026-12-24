@@ -58,12 +58,24 @@ export default function Caronas() {
     supabase.auth.getUser().then(({ data }) => setMeuId(data.user?.id ?? null))
   }, [])
 
+  useEffect(() => {
+    const atualizar = () => {
+      if (document.visibilityState === 'visible') carregar()
+    }
+    const timer = setInterval(atualizar, 30000)
+    document.addEventListener('visibilitychange', atualizar)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', atualizar)
+    }
+  }, [])
+
   async function encerrar(id: string) {
     if (!window.confirm('Cancelar esta carona? Ela deixa de aparecer para todos.')) return
     setErro('')
-    const { error } = await supabase.from('caronas').update({ ativa: false }).eq('id', id)
-    if (error) {
-      setErro('Não foi possível encerrar a carona. Tente novamente.')
+    const { data, error } = await supabase.from('caronas').update({ ativa: false }).eq('id', id).select('id')
+    if (error || !data || data.length === 0) {
+      setErro('Não foi possível cancelar a carona. Tente novamente.')
       console.error(error)
       return
     }

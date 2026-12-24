@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { carregarProximosCultos, jaPassou, type Culto } from '../lib/cultos'
 import Button from '../components/Button'
 import Card from '../components/Card'
 import Avatar from '../components/Avatar'
 import Chip from '../components/Chip'
 
-type ProximoCulto = {
-  titulo: string
-  data: string
+type CaronaResumo = {
+  id: string
+  bairro: string
   horario: string
-  local: string
+  vagas: number
+  perfis: { nome: string } | null
+  cultos: { data: string } | null
 }
 
 // Função para capitalizar cada palavra
@@ -27,26 +30,29 @@ function extrairPrimeiroNome(nomeCompleto: string): string {
   return nomeCompleto.split(' ')[0]
 }
 
-// Função para formatar data em pt-BR
-function formatarData(data: Date): string {
-  return data.toLocaleDateString('pt-BR', {
+// Data do culto (AAAA-MM-DD) por extenso, em pt-BR
+function formatarDataCulto(data: string): string {
+  const [a, m, d] = data.split('-').map(Number)
+  const texto = new Date(a, m - 1, d).toLocaleDateString('pt-BR', {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
     day: 'numeric',
   })
+  return texto.charAt(0).toUpperCase() + texto.slice(1)
 }
 
-// Função para formatar hora
+// Função para formatar hora (HH:MM:SS -> HH:MM)
 function formatarHora(hora: string): string {
-  return hora
+  return hora.slice(0, 5)
 }
 
 export default function Home() {
   const navigate = useNavigate()
   const [nome, setNome] = useState('')
   const [foto, setFoto] = useState<string | null>(null)
-  const [proximoCulto, setProximoCulto] = useState<ProximoCulto | null>(null)
+  const [proximoCulto, setProximoCulto] = useState<Culto | null>(null)
+  const [caronas, setCaronas] = useState<CaronaResumo[]>([])
 
   useEffect(() => {
     async function carregar() {
@@ -64,16 +70,21 @@ export default function Home() {
         setFoto(data.foto_url || null)
       }
 
-      // Mock do próximo culto - em um app real, viria do banco de dados
-      const proximoDomingo = new Date()
-      proximoDomingo.setDate(proximoDomingo.getDate() + (7 - proximoDomingo.getDay()) % 7 || 7)
-      
-      setProximoCulto({
-        titulo: 'Culto de Domingo',
-        data: formatarData(proximoDomingo),
-        horario: '09:00',
-        local: 'Sede da Igreja - Centro',
-      })
+      // Próximo culto cadastrado pelo responsável (painel > Gerenciar cultos)
+      const cultos = await carregarProximosCultos(1)
+      setProximoCulto(cultos[0] ?? null)
+
+      // Caronas disponíveis (as 3 primeiras, sem as de cultos que já passaram)
+      const { data: lista } = await supabase
+        .from('caronas')
+        .select('id, bairro, horario, vagas, perfis(nome), cultos(data)')
+        .eq('ativa', true)
+        .order('horario')
+        .limit(20)
+      const abertas = ((lista ?? []) as unknown as CaronaResumo[]).filter(
+        (c) => !c.cultos || !jaPassou(c.cultos.data),
+      )
+      setCaronas(abertas.slice(0, 3))
     }
 
     carregar()
@@ -111,7 +122,7 @@ export default function Home() {
                 <line x1="8" y1="2" x2="8" y2="6" />
                 <line x1="3" y1="10" x2="21" y2="10" />
               </svg>
-              {proximoCulto.data}
+              {formatarDataCulto(proximoCulto.data)}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', marginBottom: '0.5rem', color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)' }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -141,7 +152,7 @@ export default function Home() {
       )}
 
       {/* Ações Rápidas */}
-      <section style={{ marginBottom: 'var(--space-xl)' }}>
+      <section style={{ marginBottom: 'var(--space-xl)', marginTop: 'var(--space-xl)' }}>
         <h3 style={{ fontSize: 'var(--text-base)', marginBottom: 'var(--space-md)' }}>O que você quer fazer?</h3>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-md)' }}>
           <Card>
@@ -184,21 +195,51 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Caronas Próximas */}
+      {/* Caronas disponíveis */}
       <section>
-        <h3 style={{ fontSize: 'var(--text-base)', marginBottom: 'var(--space-md)' }}>Caronas próximas de você</h3>
-        <Card>
-          <div style={{ textAlign: 'center', color: 'var(--color-text-secondary)', padding: 'var(--space-lg)' }}>
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ margin: '0 auto', marginBottom: 'var(--space-md)', opacity: 0.5 }}>
-              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-              <circle cx="12" cy="10" r="3" />
-            </svg>
-            <p>Nenhuma carona disponível no momento</p>
-            <p style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--space-sm)' }}>
-              Seja o primeiro a oferecer uma carona!
-            </p>
-          </div>
-        </Card>
+        <h3 style={{ fontSize: 'var(--text-base)', marginBottom: 'var(--space-md)' }}>Caronas disponíveis</h3>
+        {caronas.length === 0 ? (
+          <Card>
+            <div style={{ textAlign: 'center', color: 'var(--color-text-secondary)', padding: 'var(--space-lg)' }}>
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ margin: '0 auto', marginBottom: 'var(--space-md)', opacity: 0.5 }}>
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              <p>Nenhuma carona disponível no momento</p>
+              <p style={{ fontSize: 'var(--text-sm)', marginTop: 'var(--space-sm)' }}>
+                Seja o primeiro a oferecer uma carona!
+              </p>
+            </div>
+          </Card>
+        ) : (
+          <Card>
+            {caronas.map((c, i) => (
+              <div
+                key={c.id}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 'var(--space-md)',
+                  paddingBottom: i < caronas.length - 1 ? 'var(--space-md)' : 0,
+                  marginBottom: i < caronas.length - 1 ? 'var(--space-md)' : 'var(--space-lg)',
+                  borderBottom: i < caronas.length - 1 ? '1px solid var(--color-border-gold)' : 'none',
+                }}
+              >
+                <div>
+                  <div style={{ fontWeight: 'var(--font-weight-bold)' }}>{c.perfis?.nome ?? 'Motorista'}</div>
+                  <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)' }}>
+                    {c.bairro} · {formatarHora(c.horario)}
+                  </div>
+                </div>
+                <Chip label={`${c.vagas} ${c.vagas === 1 ? 'vaga' : 'vagas'}`} />
+              </div>
+            ))}
+            <Button variant="secondary" size="sm" fullWidth onClick={handleOferecer}>
+              Ver todas as caronas
+            </Button>
+          </Card>
+        )}
       </section>
     </main>
   )
