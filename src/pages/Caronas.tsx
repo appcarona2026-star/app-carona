@@ -7,6 +7,7 @@ import Avatar from '../components/Avatar'
 import Input from '../components/Input'
 import Alert from '../components/Alert'
 import Chip from '../components/Chip'
+import IconeCarro from '../components/IconeCarro'
 import CampoCep from '../components/CampoCep'
 import SeletorCulto from '../components/SeletorCulto'
 import { descreverCulto, jaPassou, useProximosCultos } from '../lib/cultos'
@@ -226,12 +227,7 @@ export default function Caronas() {
 
       {caronas.length === 0 ? (
         <Card variant="highlighted" style={{ textAlign: 'center', padding: 'var(--space-xl)' }}>
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-gold-primary)" strokeWidth="1.5" style={{ margin: '0 auto', marginBottom: 'var(--space-md)' }}>
-            <path d="M18 8h1a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-10a4 4 0 0 1 4-4h1" />
-            <circle cx="7" cy="20" r="2" />
-            <circle cx="17" cy="20" r="2" />
-            <path d="M6 8V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" />
-          </svg>
+          <IconeCarro size={48} cor="var(--color-gold-primary)" style={{ margin: '0 auto', marginBottom: 'var(--space-md)' }} />
           <p style={{ color: 'var(--color-text-secondary)' }}>Nenhuma carona disponível no momento</p>
           <p style={{ color: 'var(--color-text-tertiary)', fontSize: 'var(--text-sm)' }}>
             Seja o primeiro a oferecer uma carona para a comunidade!

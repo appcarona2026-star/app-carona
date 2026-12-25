@@ -6,6 +6,7 @@ import Button from '../components/Button'
 import Card from '../components/Card'
 import Avatar from '../components/Avatar'
 import Chip from '../components/Chip'
+import IconeCarro from '../components/IconeCarro'
 
 type CaronaResumo = {
   id: string
@@ -175,12 +176,7 @@ export default function Home() {
 
           <Card>
             <div style={{ textAlign: 'center', paddingBottom: 'var(--space-md)' }}>
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-gold-primary)" strokeWidth="1.5" style={{ margin: '0 auto', marginBottom: 'var(--space-sm)' }}>
-                <path d="M18 8h1a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-10a4 4 0 0 1 4-4h1" />
-                <circle cx="7" cy="20" r="2" />
-                <circle cx="17" cy="20" r="2" />
-                <path d="M6 8V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" />
-              </svg>
+              <IconeCarro size={48} cor="var(--color-gold-primary)" style={{ margin: '0 auto', marginBottom: 'var(--space-sm)' }} />
               <h4 style={{ fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>Ofereço Carona</h4>
               <Button
                 variant="secondary"

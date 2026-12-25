@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import logo from '../assets/logo.jpg'
 import Versiculo from './Versiculo'
 import InstalarApp from './InstalarApp'
+import IconeCarro from './IconeCarro'
 
 const classeAba = ({ isActive }: { isActive: boolean }) => 'menu-aba' + (isActive ? ' ativa' : '')
 
@@ -33,9 +34,9 @@ export default function Layout({ admin }: { admin: boolean }) {
       </header>
 
       <div className="conteudo">
-  <InstalarApp />
-  <Outlet />
-</div>
+        <InstalarApp />
+        <Outlet />
+      </div>
 
       <nav className="menu-inferior">
         <NavLink to="/" end className={classeAba} title="Início">
@@ -47,12 +48,7 @@ export default function Layout({ admin }: { admin: boolean }) {
         </NavLink>
 
         <NavLink to="/caronas" className={classeAba} title="Caronas">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="M18 8h1a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-10a4 4 0 0 1 4-4h1" />
-            <circle cx="7" cy="20" r="2" />
-            <circle cx="17" cy="20" r="2" />
-            <path d="M6 8V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" />
-          </svg>
+          <IconeCarro size={24} />
           <span>Caronas</span>
         </NavLink>
 
