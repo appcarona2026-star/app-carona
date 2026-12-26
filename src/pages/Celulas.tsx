@@ -5,6 +5,10 @@ import { supabase } from '../lib/supabase'
 import { localizarEndereco } from '../lib/endereco'
 import CampoCep from '../components/CampoCep'
 import Input from '../components/Input'
+import Button from '../components/Button'
+import Card from '../components/Card'
+import Alert from '../components/Alert'
+import Chip from '../components/Chip'
 
 type Celula = {
   id: string
@@ -46,6 +50,7 @@ export default function Celulas() {
   const [erro, setErro] = useState('')
   const [buscando, setBuscando] = useState(false)
   const [buscou, setBuscou] = useState(false)
+  const [mostrarBusca, setMostrarBusca] = useState(false)
   const divMapa = useRef<HTMLDivElement>(null)
   const mapaRef = useRef<L.Map | null>(null)
   const grupoRef = useRef<L.LayerGroup | null>(null)
@@ -112,6 +117,7 @@ export default function Celulas() {
     itens.sort((a, b) => (a.km ?? 1e9) - (b.km ?? 1e9))
     setLista(itens)
     setBuscou(true)
+    setMostrarBusca(false)
 
     const mapa = mapaRef.current
     if (!mapa) return
@@ -160,76 +166,121 @@ export default function Celulas() {
 
   return (
     <main className="pagina">
-      <h1>Encontrar célula</h1>
-      <p>Digite o CEP da sua casa e veja a célula mais perto de você.</p>
+      <section style={{ marginBottom: 'var(--space-lg)' }}>
+        <h1>Células</h1>
+        <p style={{ color: 'var(--color-text-secondary)' }}>
+          Encontre a célula mais perto da sua casa
+        </p>
+      </section>
 
-      <form onSubmit={buscarEndereco}>
-        <CampoCep
-          valor={cep}
-          onMudar={setCep}
-          onEndereco={(e) => {
-            setRua(e.rua)
-            setBairro(e.bairro)
-            setCidade(e.cidade)
-            setUf(e.uf)
-          }}
-        />
-        <Input
-          label="Rua"
-          value={rua}
-          onChange={(e) => setRua(e.target.value)}
-          style={{ marginBottom: 'var(--space-md)' }}
-        />
-        <Input
-          label="Número"
-          value={numero}
-          onChange={(e) => setNumero(e.target.value)}
-          style={{ marginBottom: 'var(--space-md)' }}
-        />
-        <Input
-          label="Bairro"
-          value={bairro}
-          onChange={(e) => setBairro(e.target.value)}
-          style={{ marginBottom: 'var(--space-md)' }}
-        />
-        {erro && <p role="alert" className="erro">{erro}</p>}
-        <div className="acoes acoes-folga">
-          <button disabled={buscando} className="botao botao-principal">
-            {buscando ? 'Buscando...' : 'Buscar célula'}
-          </button>
-          <button type="button" className="botao" onClick={usarLocalizacao}>Usar minha localização</button>
-          {salvo && (
-            <button type="button" className="botao" onClick={() => aplicar(salvo)}>Usar meu endereço salvo</button>
-          )}
-        </div>
-      </form>
+      <Button
+        variant="primary"
+        size="lg"
+        fullWidth
+        onClick={() => setMostrarBusca(!mostrarBusca)}
+        style={{ marginBottom: 'var(--space-lg)' }}
+      >
+        {mostrarBusca ? '✕ Fechar' : buscou ? 'Buscar de novo' : 'Encontrar célula'}
+      </Button>
+
+      {mostrarBusca && (
+        <Card variant="highlighted" style={{ marginBottom: 'var(--space-lg)' }}>
+          <p style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--space-md)' }}>
+            Digite o CEP da sua casa para ver a célula mais próxima.
+          </p>
+          <form onSubmit={buscarEndereco}>
+            <CampoCep
+              valor={cep}
+              onMudar={setCep}
+              onEndereco={(e) => {
+                setRua(e.rua)
+                setBairro(e.bairro)
+                setCidade(e.cidade)
+                setUf(e.uf)
+              }}
+            />
+            <Input
+              label="Rua"
+              value={rua}
+              onChange={(e) => setRua(e.target.value)}
+              style={{ marginBottom: 'var(--space-md)' }}
+            />
+            <Input
+              label="Número"
+              value={numero}
+              onChange={(e) => setNumero(e.target.value)}
+              style={{ marginBottom: 'var(--space-md)' }}
+            />
+            <Input
+              label="Bairro"
+              value={bairro}
+              onChange={(e) => setBairro(e.target.value)}
+              style={{ marginBottom: 'var(--space-md)' }}
+            />
+
+            {erro && <Alert type="error" title="Erro" style={{ marginBottom: 'var(--space-md)' }}>{erro}</Alert>}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
+              <Button variant="primary" size="md" fullWidth type="submit" isLoading={buscando}>
+                {buscando ? 'Buscando...' : 'Buscar célula'}
+              </Button>
+              <Button variant="primary" size="md" fullWidth type="button" onClick={usarLocalizacao}>
+                Usar minha localização
+              </Button>
+              {salvo && (
+                <Button variant="primary" size="md" fullWidth type="button" onClick={() => aplicar(salvo)}>
+                  Usar meu endereço salvo
+                </Button>
+              )}
+            </div>
+          </form>
+        </Card>
+      )}
 
       <div className="mapa-caixa">
         <div ref={divMapa} className="mapa" />
       </div>
 
-      <h2>{buscou ? 'Células por distância' : 'Todas as células'}</h2>
+      <h2 style={{ fontSize: 'var(--text-lg)', marginBottom: 'var(--space-md)' }}>
+        {buscou ? 'Células por distância' : 'Todas as células'}
+      </h2>
       {lista.map((c, i) => {
         const tel = (c.telefone_lider ?? '').replace(/\D/g, '')
         const msg = encodeURIComponent(`Olá, ${c.lider}! Encontrei a ${c.nome} pelo app e gostaria de participar.`)
         return (
-          <div key={c.id} className="cartao">
-            <div className="linha-topo">
-              <strong>{c.nome}</strong>
-              {buscou && i === 0 && c.km != null && <span className="selo">Mais próxima</span>}
+          <Card key={c.id} variant="default" style={{ marginBottom: 'var(--space-md)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--space-md)', marginBottom: 'var(--space-sm)' }}>
+              <div style={{ fontSize: 'var(--text-lg)', fontWeight: 'var(--font-weight-bold)' }}>{c.nome}</div>
+              {buscou && i === 0 && c.km != null && <Chip label="Mais próxima" />}
             </div>
-            <div>{c.bairro} · {c.dia_semana}, {c.horario}</div>
-            <div>Líder: {c.lider}</div>
-            {c.endereco && <div>{c.endereco}</div>}
-            {c.km != null && <div className="negrito">{c.km.toFixed(1).replace('.', ',')} km de você</div>}
-            {tel && (
-              <div className="acoes">
-                <a className="botao botao-whatsapp" href={`https://wa.me/55${tel}?text=${msg}`} target="_blank" rel="noreferrer">
-                  Falar com o líder
-                </a>
+            <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-xs)' }}>
+              {c.bairro} · {c.dia_semana}, {c.horario}
+            </div>
+            <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-xs)' }}>
+              Líder: {c.lider}
+            </div>
+            {c.endereco && (
+              <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-xs)' }}>
+                {c.endereco}
               </div>
             )}
-          </div>
+            {c.km != null && (
+              <div style={{ fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-md)' }}>
+                {c.km.toFixed(1).replace('.', ',')} km de você
+              </div>
+            )}
+            {tel && (
+              <Button
+                variant="whatsapp"
+                size="sm"
+                fullWidth
+                onClick={() => window.open(`https://wa.me/55${tel}?text=${msg}`, '_blank')}
+                style={{ marginTop: 'var(--space-sm)' }}
+              >
+                Falar com o líder
+              </Button>
+            )}
+          </Card>
         )
       })}
     </main>
