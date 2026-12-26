@@ -8,6 +8,8 @@ import Input from '../components/Input'
 import Alert from '../components/Alert'
 import Chip from '../components/Chip'
 import IconeCarro from '../components/IconeCarro'
+import { IconeCalendario, IconePino, IconeRelogio, LinhaInfo } from '../components/Icones'
+import { capitalizarNome } from '../lib/texto'
 import CampoCep from '../components/CampoCep'
 import SeletorCulto from '../components/SeletorCulto'
 import { descreverCulto, jaPassou, useProximosCultos } from '../lib/cultos'
@@ -22,6 +24,15 @@ type Carona = {
   horario: string
   vagas: number
   perfis: { nome: string; telefone: string } | null
+}
+
+const seloMeu: React.CSSProperties = {
+  background: 'var(--color-gold-primary)',
+  color: '#000',
+  borderRadius: 999,
+  padding: '0.25rem 0.75rem',
+  fontSize: 'var(--text-sm)',
+  fontWeight: 700,
 }
 
 export default function Caronas() {
@@ -127,21 +138,18 @@ export default function Caronas() {
   return (
     <main className="pagina">
       <section style={{ marginBottom: 'var(--space-lg)' }}>
-        <h1>Oferecer Carona</h1>
-        <p style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--space-lg)' }}>
-          Compartilhe sua viagem e conecte com membros da comunidade
-        </p>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--space-md)' }}>
+          <div>
+            <h1>Caronas</h1>
+            <p style={{ color: 'var(--color-text-secondary)' }}>
+              Veja as vagas oferecidas ou ofereça a sua
+            </p>
+          </div>
+          <Button variant="primary" size="sm" onClick={() => setMostrarForm(!mostrarForm)}>
+            {mostrarForm ? '✕ Fechar' : '+ Oferecer'}
+          </Button>
+        </div>
       </section>
-
-      <Button
-        variant="primary"
-        size="lg"
-        fullWidth
-        onClick={() => setMostrarForm(!mostrarForm)}
-        style={{ marginBottom: 'var(--space-lg)' }}
-      >
-        {mostrarForm ? '✕ Cancelar' : '+ Oferecer carona'}
-      </Button>
 
       {mostrarForm && (
         <Card variant="highlighted" style={{ marginBottom: 'var(--space-lg)' }}>
@@ -236,7 +244,7 @@ export default function Caronas() {
       ) : (
         <div className="lista">
           {caronas.map((c) => {
-            const nome = c.perfis?.nome ?? 'Motorista'
+            const nome = capitalizarNome(c.perfis?.nome ?? 'Motorista')
             const tel = (c.perfis?.telefone ?? '').replace(/\D/g, '')
             const minha = c.motorista_id === meuId
             const msg = encodeURIComponent(`Olá, ${nome}! Vi sua carona do ${c.bairro} às ${c.horario.slice(0, 5)} no app. Ainda tem vaga?`)
@@ -249,23 +257,23 @@ export default function Caronas() {
                     <div style={{ fontSize: 'var(--text-lg)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-xs)' }}>
                       {nome}
                     </div>
-                    <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', marginBottom: '0.25rem' }}>
-                      📍 Sai do bairro <strong>{c.bairro}</strong>
-                    </div>
-                    <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', marginBottom: '0.25rem' }}>
-                      🕘 às <strong>{c.horario.slice(0, 5)}</strong>
-                    </div>
+                    <LinhaInfo icone={<IconePino size={16} />}>
+                      Sai do bairro <strong>{c.bairro}</strong>
+                    </LinhaInfo>
+                    <LinhaInfo icone={<IconeRelogio size={16} />}>
+                      às <strong>{c.horario.slice(0, 5)}</strong>
+                    </LinhaInfo>
                     {c.cultos && (
-                      <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)' }}>
-                        📅 {c.cultos.titulo}: <strong>{descreverCulto(c.cultos)}</strong>
-                      </div>
+                      <LinhaInfo icone={<IconeCalendario size={16} />}>
+                        {c.cultos.titulo}: <strong>{descreverCulto(c.cultos)}</strong>
+                      </LinhaInfo>
                     )}
                   </div>
                 </div>
 
                 <div style={{ marginBottom: 'var(--space-md)', display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
                   <Chip label={`${c.vagas} ${c.vagas === 1 ? 'vaga' : 'vagas'}`} />
-                  {minha && <Chip label="Sua carona" />}
+                  {minha && <span style={seloMeu}>Sua carona</span>}
                 </div>
 
                 {aberto === c.id && (

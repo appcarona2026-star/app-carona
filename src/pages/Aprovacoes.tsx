@@ -7,6 +7,7 @@ import Avatar from '../components/Avatar'
 import Input from '../components/Input'
 import Alert from '../components/Alert'
 import Chip from '../components/Chip'
+import { capitalizarNome } from '../lib/texto'
 
 type Cadastro = {
   id: string
@@ -80,7 +81,7 @@ export default function Aprovacoes() {
           <Avatar initial={c.nome} size="md" />
           <div style={{ flex: 1 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-sm)', alignItems: 'center', marginBottom: 'var(--space-xs)' }}>
-              <span style={{ fontSize: 'var(--text-lg)', fontWeight: 'var(--font-weight-bold)' }}>{c.nome}</span>
+              <span style={{ fontSize: 'var(--text-lg)', fontWeight: 'var(--font-weight-bold)' }}>{capitalizarNome(c.nome)}</span>
               {c.admin && <Chip label="Responsável" />}
             </div>
             <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)' }}>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { localizarEndereco, mascaraCep } from '../lib/endereco'
 import Button from '../components/Button'
@@ -26,6 +27,8 @@ function reduzir(arquivo: File): Promise<Blob> {
 }
 
 export default function Perfil() {
+  const navigate = useNavigate()
+  const [admin, setAdmin] = useState(false)
   const [nome, setNome] = useState('')
   const [telefone, setTelefone] = useState('')
   const [bairro, setBairro] = useState('')
@@ -51,12 +54,13 @@ export default function Perfil() {
       const { data: u } = await supabase.auth.getUser()
       if (!u.user) return
       setEmail(u.user.email ?? '')
-      const { data } = await supabase.from('perfis').select('nome, telefone, bairro, foto_url').eq('id', u.user.id).single()
+      const { data } = await supabase.from('perfis').select('nome, telefone, bairro, foto_url, admin').eq('id', u.user.id).single()
       if (data) {
         setNome(data.nome ?? '')
         setTelefone(data.telefone ?? '')
         setBairro(data.bairro ?? '')
         setFoto(data.foto_url ?? null)
+        setAdmin(Boolean(data.admin))
       }
       const { data: end } = await supabase
         .from('enderecos_usuarios')
@@ -374,6 +378,19 @@ export default function Perfil() {
           </div>
         </form>
       </Card>
+
+      {/* Painel do responsável (só para quem é responsável) */}
+      {admin && (
+        <Card variant="highlighted" style={{ marginTop: 'var(--space-xl)' }}>
+          <h3 style={{ fontSize: 'var(--text-base)', marginBottom: 'var(--space-sm)' }}>Painel do responsável</h3>
+          <p style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
+            Aprove cadastros, troque o código de convite e gerencie cultos e células.
+          </p>
+          <Button variant="primary" size="md" fullWidth onClick={() => navigate('/aprovacoes')}>
+            Abrir painel
+          </Button>
+        </Card>
+      )}
 
       {/* Informações Adicionais */}
       <Card style={{ marginTop: 'var(--space-xl)' }}>

@@ -6,6 +6,8 @@ import Button from '../components/Button'
 import Card from '../components/Card'
 import Avatar from '../components/Avatar'
 import Chip from '../components/Chip'
+import InstalarApp from '../components/InstalarApp'
+import { capitalizarNome } from '../lib/texto'
 import IconeCarro from '../components/IconeCarro'
 
 type CaronaResumo = {
@@ -95,6 +97,8 @@ export default function Home() {
 
   return (
     <main className="pagina" style={{ paddingBottom: `calc(var(--bottom-nav-height) + var(--safe-inset-bottom) + var(--space-lg))` }}>
+      <InstalarApp />
+
       {/* Cabeçalho com Saudação */}
       <section style={{ marginBottom: 'var(--space-xl)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)', marginBottom: 'var(--space-lg)' }}>
@@ -223,7 +227,7 @@ export default function Home() {
                 }}
               >
                 <div>
-                  <div style={{ fontWeight: 'var(--font-weight-bold)' }}>{c.perfis?.nome ?? 'Motorista'}</div>
+                  <div style={{ fontWeight: 'var(--font-weight-bold)' }}>{capitalizarNome(c.perfis?.nome ?? 'Motorista')}</div>
                   <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)' }}>
                     {c.bairro} · {formatarHora(c.horario)}
                   </div>

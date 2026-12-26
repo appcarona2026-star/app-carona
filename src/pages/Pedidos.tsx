@@ -7,6 +7,8 @@ import Input from '../components/Input'
 import Alert from '../components/Alert'
 import Chip from '../components/Chip'
 import SeletorCulto from '../components/SeletorCulto'
+import { IconeCalendario, IconePino, IconeRelogio, LinhaInfo } from '../components/Icones'
+import { capitalizarNome } from '../lib/texto'
 import { descreverCulto, jaPassou, useProximosCultos } from '../lib/cultos'
 
 type Pedido = {
@@ -18,6 +20,15 @@ type Pedido = {
   horario: string
   qtd_pessoas: number
   perfis: { nome: string; telefone: string } | null
+}
+
+const seloMeu: React.CSSProperties = {
+  background: 'var(--color-gold-primary)',
+  color: '#000',
+  borderRadius: 999,
+  padding: '0.25rem 0.75rem',
+  fontSize: 'var(--text-sm)',
+  fontWeight: 700,
 }
 
 export default function Pedidos() {
@@ -116,21 +127,18 @@ export default function Pedidos() {
   return (
     <main className="pagina">
       <section style={{ marginBottom: 'var(--space-lg)' }}>
-        <h1>Pedir Carona</h1>
-        <p style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--space-lg)' }}>
-          Encontre quem pode levá-lo para o culto ou evento
-        </p>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--space-md)' }}>
+          <div>
+            <h1>Pedir carona</h1>
+            <p style={{ color: 'var(--color-text-secondary)' }}>
+              Precisa de carona? Faça o seu pedido. Quer ajudar? Veja quem precisa.
+            </p>
+          </div>
+          <Button variant="primary" size="sm" onClick={() => setMostrarForm(!mostrarForm)}>
+            {mostrarForm ? '✕ Fechar' : '+ Pedir'}
+          </Button>
+        </div>
       </section>
-
-      <Button
-        variant="primary"
-        size="lg"
-        fullWidth
-        onClick={() => setMostrarForm(!mostrarForm)}
-        style={{ marginBottom: 'var(--space-lg)' }}
-      >
-        {mostrarForm ? '✕ Cancelar' : '+ Pedir carona'}
-      </Button>
 
       {mostrarForm && (
         <Card variant="highlighted" style={{ marginBottom: 'var(--space-lg)' }}>
@@ -201,13 +209,13 @@ export default function Pedidos() {
           </svg>
           <p style={{ color: 'var(--color-text-secondary)' }}>Nenhum pedido de carona no momento</p>
           <p style={{ color: 'var(--color-text-tertiary)', fontSize: 'var(--text-sm)' }}>
-            Seja o primeiro a oferecer ajuda!
+            Precisa de carona? Toque em &quot;+ Pedir&quot;.
           </p>
         </Card>
       ) : (
         <div className="lista">
           {pedidos.map((p) => {
-            const nome = p.perfis?.nome ?? 'Irmão(ã)'
+            const nome = capitalizarNome(p.perfis?.nome ?? 'Irmão(ã)')
             const tel = (p.perfis?.telefone ?? '').replace(/\D/g, '')
             const meu = p.passageiro_id === meuId
             const msg = encodeURIComponent(`Olá, ${nome}! Vi seu pedido de carona pelo app. Posso te levar do ${p.bairro} às ${p.horario.slice(0, 5)}.`)
@@ -220,22 +228,24 @@ export default function Pedidos() {
                     <div style={{ fontSize: 'var(--text-lg)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-xs)' }}>
                       {nome}
                     </div>
-                    <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', marginBottom: '0.25rem' }}>
-                      📍 Precisa do bairro <strong>{p.bairro}</strong>
-                    </div>
-                    <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)' }}>
-                      {p.cultos ? (
-                        <>📅 {p.cultos.titulo}: <strong>{descreverCulto(p.cultos)}</strong></>
-                      ) : (
-                        <>🕘 Para o culto às <strong>{p.horario.slice(0, 5)}</strong></>
-                      )}
-                    </div>
+                    <LinhaInfo icone={<IconePino size={16} />}>
+                      Precisa do bairro <strong>{p.bairro}</strong>
+                    </LinhaInfo>
+                    {p.cultos ? (
+                      <LinhaInfo icone={<IconeCalendario size={16} />}>
+                        {p.cultos.titulo}: <strong>{descreverCulto(p.cultos)}</strong>
+                      </LinhaInfo>
+                    ) : (
+                      <LinhaInfo icone={<IconeRelogio size={16} />}>
+                        Para o culto às <strong>{p.horario.slice(0, 5)}</strong>
+                      </LinhaInfo>
+                    )}
                   </div>
                 </div>
 
                 <div style={{ marginBottom: 'var(--space-md)', display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
                   <Chip label={`${p.qtd_pessoas} ${p.qtd_pessoas === 1 ? 'pessoa' : 'pessoas'}`} />
-                  {meu && <Chip label="Seu pedido" />}
+                  {meu && <span style={seloMeu}>Seu pedido</span>}
                 </div>
 
                 {meu && (

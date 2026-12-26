@@ -1,0 +1,22 @@
+/* Ajustes de legibilidade (revisão de design).
+   Quem cuida do design pode mudar estes valores. */
+
+:root {
+  /* texto secundário um pouco maior e mais claro, para ler melhor sobre o preto */
+  --text-sm: 0.9375rem;
+  --color-text-secondary: #c4bca8;
+}
+
+/* números alinhados na linha (sem "0" parecendo "o" nos títulos) */
+html body,
+h1, h2, h3, h4, h5, h6 {
+  font-variant-numeric: lining-nums;
+  font-feature-settings: 'lnum' 1;
+}
+
+/* título do cabeçalho em uma linha só */
+.cabecalho-titulo {
+  white-space: nowrap;
+  letter-spacing: 0.05em;
+  font-size: 0.95rem;
+}

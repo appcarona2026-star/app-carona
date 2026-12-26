@@ -73,19 +73,17 @@ export default function InstalarApp() {
   return (
     <div className="instalar" role="region" aria-label="Instalar o app">
       <div className="instalar-texto">
-        <strong>Instale o app no seu celular</strong>
+        <strong>Instale o app</strong>
         {evento ? (
           <span>Abre em tela cheia, com o ícone da igreja.</span>
         ) : (
-          <span>Toque em Compartilhar e depois em “Adicionar à Tela de Início”.</span>
+          <span>Toque em Compartilhar e em “Adicionar à Tela de Início”.</span>
         )}
       </div>
-      <div className="instalar-acoes">
-        {evento && (
-          <button className="botao botao-principal" onClick={instalar}>Instalar app</button>
-        )}
-        <button className="botao" onClick={dispensar}>Agora não</button>
-      </div>
+      {evento && (
+        <button className="instalar-botao" onClick={instalar}>Instalar</button>
+      )}
+      <button className="instalar-fechar" onClick={dispensar} aria-label="Fechar aviso">✕</button>
     </div>
   )
 }
