@@ -9,6 +9,16 @@ import Input from '../components/Input'
 import Alert from '../components/Alert'
 import CampoCep from '../components/CampoCep'
 
+function capitalizar(texto: string) {
+  const pequenas = new Set(['de', 'da', 'do', 'das', 'dos', 'e'])
+  return texto
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .map((p, i) => (i > 0 && pequenas.has(p) ? p : p.charAt(0).toUpperCase() + p.slice(1)))
+    .join(' ')
+}
+
 function reduzir(arquivo: File): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const img = new Image()
@@ -29,6 +39,8 @@ function reduzir(arquivo: File): Promise<Blob> {
 export default function Perfil() {
   const navigate = useNavigate()
   const [admin, setAdmin] = useState(false)
+  const [secao, setSecao] = useState<'dados' | 'endereco' | null>(null)
+  const [ofertas, setOfertas] = useState(0)
   const [nome, setNome] = useState('')
   const [telefone, setTelefone] = useState('')
   const [bairro, setBairro] = useState('')
@@ -62,6 +74,11 @@ export default function Perfil() {
         setFoto(data.foto_url ?? null)
         setAdmin(Boolean(data.admin))
       }
+      const { count } = await supabase
+        .from('caronas')
+        .select('id', { count: 'exact', head: true })
+        .eq('motorista_id', u.user.id)
+      setOfertas(count ?? 0)
       const { data: end } = await supabase
         .from('enderecos_usuarios')
         .select('cep, rua, numero, bairro, cidade, uf')
@@ -233,6 +250,13 @@ export default function Perfil() {
           )}
         </div>
 
+        <div style={{ fontSize: 'var(--text-lg)', fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-xs)' }}>
+          {nome ? capitalizar(nome) : 'Seu perfil'}
+        </div>
+        <p style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
+          {email}
+        </p>
+
         <label style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -263,7 +287,33 @@ export default function Perfil() {
         </p>
       </Card>
 
+      {/* Menu do perfil */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)', marginBottom: 'var(--space-xl)' }}>
+        <Button
+          variant={secao === 'dados' ? 'primary' : 'secondary'}
+          size="md"
+          fullWidth
+          onClick={() => setSecao(secao === 'dados' ? null : 'dados')}
+        >
+          {secao === 'dados' ? '✕ Fechar meus dados' : 'Meus dados'}
+        </Button>
+        <Button
+          variant={secao === 'endereco' ? 'primary' : 'secondary'}
+          size="md"
+          fullWidth
+          onClick={() => setSecao(secao === 'endereco' ? null : 'endereco')}
+        >
+          {secao === 'endereco' ? '✕ Fechar meu endereço' : 'Meu endereço'}
+        </Button>
+        {admin && (
+          <Button variant="secondary" size="md" fullWidth onClick={() => navigate('/aprovacoes')}>
+            Painel do responsável
+          </Button>
+        )}
+      </div>
+
       {/* Formulário */}
+      {secao === 'dados' && (
       <form onSubmit={salvar}>
         <Input
           label="E-mail"
@@ -322,9 +372,11 @@ export default function Perfil() {
           {carregando ? 'Salvando...' : 'Salvar cadastro'}
         </Button>
       </form>
+      )}
 
       {/* Meu endereço (privado) */}
-      <Card style={{ marginTop: 'var(--space-xl)' }}>
+      {secao === 'endereco' && (
+      <Card>
         <h3 style={{ fontSize: 'var(--text-base)', marginBottom: 'var(--space-sm)' }}>Meu endereço</h3>
         <p style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
           Usado só para sugerir a célula mais próxima da sua casa. Só você vê este endereço: ele não aparece para os outros membros.
@@ -378,41 +430,19 @@ export default function Perfil() {
           </div>
         </form>
       </Card>
-
-      {/* Painel do responsável (só para quem é responsável) */}
-      {admin && (
-        <Card variant="highlighted" style={{ marginTop: 'var(--space-xl)' }}>
-          <h3 style={{ fontSize: 'var(--text-base)', marginBottom: 'var(--space-sm)' }}>Painel do responsável</h3>
-          <p style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
-            Aprove cadastros, troque o código de convite e gerencie cultos e células.
-          </p>
-          <Button variant="primary" size="md" fullWidth onClick={() => navigate('/aprovacoes')}>
-            Abrir painel
-          </Button>
-        </Card>
       )}
 
-      {/* Informações Adicionais */}
+      {/* Suas caronas */}
       <Card style={{ marginTop: 'var(--space-xl)' }}>
-        <h3 style={{ fontSize: 'var(--text-base)', marginBottom: 'var(--space-md)' }}>Seus Dados</h3>
+        <h3 style={{ fontSize: 'var(--text-base)', marginBottom: 'var(--space-md)' }}>Suas caronas</h3>
         <div style={{
           display: 'flex',
           justifyContent: 'space-between',
           gap: 'var(--space-md)',
           fontSize: 'var(--text-sm)',
-          marginBottom: 'var(--space-md)',
         }}>
           <span style={{ color: 'var(--color-text-secondary)' }}>Caronas oferecidas:</span>
-          <span style={{ fontWeight: 'var(--font-weight-bold)' }}>0</span>
-        </div>
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          gap: 'var(--space-md)',
-          fontSize: 'var(--text-sm)',
-        }}>
-          <span style={{ color: 'var(--color-text-secondary)' }}>Caronas recebidas:</span>
-          <span style={{ fontWeight: 'var(--font-weight-bold)' }}>0</span>
+          <span style={{ fontWeight: 'var(--font-weight-bold)' }}>{ofertas}</span>
         </div>
       </Card>
     </main>
