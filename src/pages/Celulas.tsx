@@ -21,6 +21,7 @@ type Celula = {
   horario: string | null
   latitude: number | null
   longitude: number | null
+  modalidade: string | null
 }
 type Item = Celula & { km: number | null }
 
@@ -51,6 +52,7 @@ export default function Celulas() {
   const [buscando, setBuscando] = useState(false)
   const [buscou, setBuscou] = useState(false)
   const [mostrarBusca, setMostrarBusca] = useState(false)
+  const [modo, setModo] = useState<'presencial' | 'online'>('presencial')
   const divMapa = useRef<HTMLDivElement>(null)
   const mapaRef = useRef<L.Map | null>(null)
   const grupoRef = useRef<L.LayerGroup | null>(null)
@@ -60,7 +62,7 @@ export default function Celulas() {
     supabase.from('celulas').select('*').order('nome').then(({ data }) => {
       const dados = (data ?? []) as Celula[]
       setCelulas(dados)
-      setLista(dados.map((c) => ({ ...c, km: null })))
+      setLista(dados.filter((c) => c.modalidade !== 'online').map((c) => ({ ...c, km: null })))
     })
     supabase
       .from('enderecos_usuarios')
@@ -109,8 +111,14 @@ export default function Celulas() {
     grupoRef.current = grupo
   }, [celulas])
 
+  useEffect(() => {
+    if (modo === 'presencial') setTimeout(() => mapaRef.current?.invalidateSize(), 50)
+  }, [modo])
+
+  const online = celulas.filter((c) => c.modalidade === 'online')
+
   function aplicar(coords: [number, number]) {
-    const itens: Item[] = celulas.map((c) => ({
+    const itens: Item[] = celulas.filter((c) => c.modalidade !== 'online').map((c) => ({
       ...c,
       km: c.latitude != null && c.longitude != null ? distanciaKm(coords, [c.latitude, c.longitude]) : null,
     }))
@@ -169,21 +177,32 @@ export default function Celulas() {
       <section style={{ marginBottom: 'var(--space-lg)' }}>
         <h1>Células</h1>
         <p style={{ color: 'var(--color-text-secondary)' }}>
-          Encontre a célula mais perto da sua casa
+          Encontre uma célula presencial perto de você ou uma célula online
         </p>
       </section>
 
-      <Button
-        variant="primary"
-        size="lg"
-        fullWidth
-        onClick={() => setMostrarBusca(!mostrarBusca)}
-        style={{ marginBottom: 'var(--space-lg)' }}
-      >
-        {mostrarBusca ? '✕ Fechar' : buscou ? 'Buscar de novo' : 'Encontrar célula'}
-      </Button>
+      <div style={{ display: 'flex', gap: 'var(--space-sm)', marginBottom: 'var(--space-lg)' }}>
+        <Button variant={modo === 'presencial' ? 'primary' : 'secondary'} size="md" fullWidth onClick={() => setModo('presencial')}>
+          Presencial
+        </Button>
+        <Button variant={modo === 'online' ? 'primary' : 'secondary'} size="md" fullWidth onClick={() => setModo('online')}>
+          Online
+        </Button>
+      </div>
 
-      {mostrarBusca && (
+      {modo === 'presencial' && (
+        <Button
+          variant="primary"
+          size="lg"
+          fullWidth
+          onClick={() => setMostrarBusca(!mostrarBusca)}
+          style={{ marginBottom: 'var(--space-lg)' }}
+        >
+          {mostrarBusca ? '✕ Fechar' : buscou ? 'Buscar de novo' : 'Encontrar célula'}
+        </Button>
+      )}
+
+      {modo === 'presencial' && mostrarBusca && (
         <Card variant="highlighted" style={{ marginBottom: 'var(--space-lg)' }}>
           <p style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--space-md)' }}>
             Digite o CEP da sua casa para ver a célula mais próxima.
@@ -237,10 +256,16 @@ export default function Celulas() {
         </Card>
       )}
 
+      {/* o mapa fica sempre montado (escondido nas células online) */}
+      <div style={{ display: modo === 'presencial' ? 'block' : 'none' }}>
       <div className="mapa-caixa">
         <div ref={divMapa} className="mapa" />
       </div>
 
+      </div>
+
+      {modo === 'presencial' && (
+        <>
       <h2 style={{ fontSize: 'var(--text-lg)', marginBottom: 'var(--space-md)' }}>
         {buscou ? 'Células por distância' : 'Todas as células'}
       </h2>
@@ -283,6 +308,49 @@ export default function Celulas() {
           </Card>
         )
       })}
+        </>
+      )}
+
+      {modo === 'online' && (
+        <>
+          <h2 style={{ fontSize: 'var(--text-lg)', marginBottom: 'var(--space-md)' }}>
+            Células online ({online.length})
+          </h2>
+          {online.length === 0 && (
+            <Card variant="highlighted" style={{ textAlign: 'center', padding: 'var(--space-xl)' }}>
+              <p style={{ color: 'var(--color-text-secondary)' }}>Nenhuma célula online cadastrada no momento.</p>
+            </Card>
+          )}
+          {online.map((c) => {
+            const tel = (c.telefone_lider ?? '').replace(/\D/g, '')
+            const msg = encodeURIComponent(`Olá, ${c.lider}! Encontrei a ${c.nome} pelo app e gostaria de participar.`)
+            return (
+              <Card key={c.id} variant="default" style={{ marginBottom: 'var(--space-md)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--space-md)', marginBottom: 'var(--space-sm)' }}>
+                  <div style={{ fontSize: 'var(--text-lg)', fontWeight: 'var(--font-weight-bold)' }}>{c.nome}</div>
+                  <Chip label="Online" />
+                </div>
+                <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-xs)' }}>
+                  {c.dia_semana}, {c.horario}
+                </div>
+                <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-md)' }}>
+                  Responsável: {c.lider}
+                </div>
+                {tel && (
+                  <Button
+                    variant="whatsapp"
+                    size="sm"
+                    fullWidth
+                    onClick={() => window.open(`https://wa.me/55${tel}?text=${msg}`, '_blank')}
+                  >
+                    Falar com o responsável
+                  </Button>
+                )}
+              </Card>
+            )
+          })}
+        </>
+      )}
     </main>
   )
 }
