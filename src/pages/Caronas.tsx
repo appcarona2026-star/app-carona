@@ -10,6 +10,7 @@ import Chip from '../components/Chip'
 import IconeCarro from '../components/IconeCarro'
 import { IconeCalendario, IconePino, IconeRelogio, LinhaInfo } from '../components/Icones'
 import { capitalizarNome } from '../lib/texto'
+import { mesmoBairro } from '../lib/bairro'
 import CampoCep from '../components/CampoCep'
 import SeletorCulto from '../components/SeletorCulto'
 import { descreverCulto, jaPassou, useProximosCultos } from '../lib/cultos'
@@ -49,6 +50,7 @@ export default function Caronas() {
   const [aberto, setAberto] = useState<string | null>(null)
   const [carregando, setCarregando] = useState(false)
   const [meuId, setMeuId] = useState<string | null>(null)
+  const [meuBairro, setMeuBairro] = useState('')
   const [cultoId, setCultoId] = useState<string | null>(null)
   const cultos = useProximosCultos()
   const escolhido = cultoId === null ? (cultos[0]?.id ?? '') : cultoId
@@ -67,7 +69,16 @@ export default function Caronas() {
 
   useEffect(() => {
     carregar()
-    supabase.auth.getUser().then(({ data }) => setMeuId(data.user?.id ?? null))
+    supabase.auth.getUser().then(({ data }) => {
+      setMeuId(data.user?.id ?? null)
+      if (!data.user) return
+      supabase
+        .from('perfis')
+        .select('bairro')
+        .eq('id', data.user.id)
+        .maybeSingle()
+        .then(({ data: perfil }) => setMeuBairro(perfil?.bairro ?? ''))
+    })
   }, [])
 
   useEffect(() => {
@@ -134,6 +145,11 @@ export default function Caronas() {
     }
     setCarregando(false)
   }
+
+  // as caronas que saem do bairro da pessoa vão para o topo
+  const ordenadas = [...caronas].sort(
+    (a, b) => Number(mesmoBairro(b.bairro, meuBairro)) - Number(mesmoBairro(a.bairro, meuBairro)),
+  )
 
   return (
     <main className="pagina">
@@ -243,7 +259,7 @@ export default function Caronas() {
         </Card>
       ) : (
         <div className="lista">
-          {caronas.map((c) => {
+          {ordenadas.map((c) => {
             const nome = capitalizarNome(c.perfis?.nome ?? 'Motorista')
             const tel = (c.perfis?.telefone ?? '').replace(/\D/g, '')
             const minha = c.motorista_id === meuId
@@ -274,6 +290,7 @@ export default function Caronas() {
                 <div style={{ marginBottom: 'var(--space-md)', display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
                   <Chip label={`${c.vagas} ${c.vagas === 1 ? 'vaga' : 'vagas'}`} />
                   {minha && <span style={seloMeu}>Sua carona</span>}
+                  {!minha && meuBairro && mesmoBairro(c.bairro, meuBairro) && <Chip label="No seu bairro" />}
                 </div>
 
                 {aberto === c.id && (

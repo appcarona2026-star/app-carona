@@ -9,7 +9,20 @@ import Chip from '../components/Chip'
 import SeletorCulto from '../components/SeletorCulto'
 import { IconeCalendario, IconePino, IconeRelogio, LinhaInfo } from '../components/Icones'
 import { capitalizarNome } from '../lib/texto'
+import { mesmoBairro } from '../lib/bairro'
+import CampoCep from '../components/CampoCep'
 import { descreverCulto, jaPassou, useProximosCultos } from '../lib/cultos'
+
+type CaronaAberta = {
+  id: string
+  motorista_id: string
+  culto_id: string | null
+  bairro: string
+  horario: string
+  vagas: number
+  perfis: { nome: string; telefone: string } | null
+  cultos: { titulo: string; data: string; horario: string; local: string } | null
+}
 
 type Pedido = {
   id: string
@@ -41,12 +54,28 @@ export default function Pedidos() {
   const [sucesso, setSucesso] = useState('')
   const [carregando, setCarregando] = useState(false)
   const [meuId, setMeuId] = useState<string | null>(null)
+  const [cep, setCep] = useState('')
+  const [bairroPerfil, setBairroPerfil] = useState('')
+  const [caronasAbertas, setCaronasAbertas] = useState<CaronaAberta[]>([])
   const [cultoId, setCultoId] = useState<string | null>(null)
   const cultos = useProximosCultos()
   const escolhido = cultoId === null ? (cultos[0]?.id ?? '') : cultoId
   const cultoEscolhido = cultos.find((c) => c.id === escolhido)
 
+  async function carregarCaronas() {
+    const { data, error } = await supabase
+      .from('caronas')
+      .select('id, motorista_id, culto_id, bairro, horario, vagas, perfis(nome, telefone), cultos(titulo, data, horario, local)')
+      .eq('ativa', true)
+      .order('horario')
+    if (!error && data) {
+      const lista = data as unknown as CaronaAberta[]
+      setCaronasAbertas(lista.filter((c) => !c.cultos || !jaPassou(c.cultos.data)))
+    }
+  }
+
   async function carregar() {
+    carregarCaronas()
     const { data, error } = await supabase
       .from('pedidos')
       .select('id, passageiro_id, culto_id, bairro, horario, qtd_pessoas, perfis(nome, telefone), cultos(titulo, data, horario, local)')
@@ -60,8 +89,22 @@ export default function Pedidos() {
 
   useEffect(() => {
     carregar()
-    supabase.auth.getUser().then(({ data }) => setMeuId(data.user?.id ?? null))
+    supabase.auth.getUser().then(({ data }) => {
+      setMeuId(data.user?.id ?? null)
+      if (!data.user) return
+      supabase
+        .from('perfis')
+        .select('bairro')
+        .eq('id', data.user.id)
+        .maybeSingle()
+        .then(({ data: perfil }) => setBairroPerfil(perfil?.bairro ?? ''))
+    })
   }, [])
+
+  // ao abrir o formulário, já sugere o bairro que a pessoa salvou no perfil
+  useEffect(() => {
+    if (mostrarForm && !bairro && bairroPerfil) setBairro(bairroPerfil)
+  }, [mostrarForm, bairroPerfil])
 
   useEffect(() => {
     const atualizar = () => {
@@ -114,6 +157,7 @@ export default function Pedidos() {
     } else {
       setSucesso('Pedido publicado. Aguarde motoristas responderem')
       setBairro('')
+      setCep('')
       setCultoId(null)
       setHorario('')
       setQtd(1)
@@ -123,6 +167,11 @@ export default function Pedidos() {
     }
     setCarregando(false)
   }
+
+  // caronas que saem do bairro digitado (as do mesmo culto escolhido vêm primeiro)
+  const sugestoes = caronasAbertas
+    .filter((c) => c.motorista_id !== meuId && mesmoBairro(c.bairro, bairro))
+    .sort((a, b) => Number(b.culto_id === escolhido) - Number(a.culto_id === escolhido))
 
   return (
     <main className="pagina">
@@ -143,6 +192,8 @@ export default function Pedidos() {
       {mostrarForm && (
         <Card variant="highlighted" style={{ marginBottom: 'var(--space-lg)' }}>
           <form onSubmit={publicar}>
+            <CampoCep valor={cep} onMudar={setCep} onEndereco={(e) => setBairro(e.bairro)} />
+
             <Input
               label="Seu bairro"
               value={bairro}
@@ -151,6 +202,60 @@ export default function Pedidos() {
               required
               style={{ marginBottom: 'var(--space-md)' }}
             />
+
+            {bairro.trim().length >= 3 && (
+              <div style={{ marginBottom: 'var(--space-lg)' }}>
+                {sugestoes.length > 0 ? (
+                  <>
+                    <div style={{ fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-sm)' }}>
+                      Caronas saindo do seu bairro ({sugestoes.length})
+                    </div>
+                    {sugestoes.slice(0, 3).map((c) => {
+                      const motorista = capitalizarNome(c.perfis?.nome ?? 'Motorista')
+                      const tel = (c.perfis?.telefone ?? '').replace(/\D/g, '')
+                      const msg = encodeURIComponent(`Olá, ${motorista}! Vi sua carona do ${c.bairro} às ${c.horario.slice(0, 5)} no app. Ainda tem vaga?`)
+                      return (
+                        <Card key={c.id} variant="default" style={{ marginBottom: 'var(--space-sm)' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-md)', marginBottom: 'var(--space-sm)' }}>
+                            <strong>{motorista}</strong>
+                            <Chip label={`${c.vagas} ${c.vagas === 1 ? 'vaga' : 'vagas'}`} />
+                          </div>
+                          <LinhaInfo icone={<IconeRelogio size={16} />}>
+                            Sai às <strong>{c.horario.slice(0, 5)}</strong>
+                          </LinhaInfo>
+                          {c.cultos && (
+                            <LinhaInfo icone={<IconeCalendario size={16} />}>
+                              {c.cultos.titulo}: <strong>{descreverCulto(c.cultos)}</strong>
+                            </LinhaInfo>
+                          )}
+                          {tel && (
+                            <Button
+                              type="button"
+                              variant="whatsapp"
+                              size="sm"
+                              fullWidth
+                              onClick={() => window.open(`https://wa.me/55${tel}?text=${msg}`, '_blank')}
+                              style={{ marginTop: 'var(--space-sm)' }}
+                            >
+                              Chamar no WhatsApp
+                            </Button>
+                          )}
+                        </Card>
+                      )
+                    })}
+                    {sugestoes.length > 3 && (
+                      <p style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)' }}>
+                        E mais {sugestoes.length - 3}. Veja todas na aba Caronas.
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)' }}>
+                    Ainda não há caronas saindo do seu bairro. Publique o pedido, e os motoristas poderão ver.
+                  </p>
+                )}
+              </div>
+            )}
 
             <SeletorCulto cultos={cultos} valor={escolhido} onMudar={setCultoId} rotulo="Para qual culto você vai?" />
 
