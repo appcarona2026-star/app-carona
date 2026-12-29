@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import Button from '../components/Button'
 import Card from '../components/Card'
@@ -61,6 +62,11 @@ export default function Pedidos() {
   const cultos = useProximosCultos()
   const escolhido = cultoId === null ? (cultos[0]?.id ?? '') : cultoId
   const cultoEscolhido = cultos.find((c) => c.id === escolhido)
+
+  const location = useLocation()
+  useEffect(() => {
+    if ((location.state as { abrirForm?: boolean } | null)?.abrirForm) setMostrarForm(true)
+  }, [])
 
   async function carregarCaronas() {
     const { data, error } = await supabase

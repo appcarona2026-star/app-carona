@@ -1,0 +1,159 @@
+/* Tela inicial: cabeçalho com a foto da igreja, cartões de ação e caronas disponíveis.
+   Cores e fontes vêm do tema (tema.css); os valores depois da vírgula são reserva. */
+
+.home {
+  max-width: 560px;
+  margin: 0 auto;
+  --ouro: var(--color-gold-primary, #d4af37);
+  --texto2: var(--color-text-secondary, #c4bca8);
+}
+.home-conteudo { padding: 0 20px; }
+
+/* ---------- Cabeçalho com a foto ---------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: #000;
+  min-height: 215px;
+}
+.hero-foto {
+  position: absolute;
+  top: 0;
+  left: 38%;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left 42%;
+}
+.hero-degrade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #000 0%, #000 26%, rgba(0, 0, 0, 0.62) 46%, rgba(0, 0, 0, 0.05) 78%),
+    linear-gradient(0deg, #000 0%, rgba(0, 0, 0, 0) 40%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0) 32%);
+}
+.hero-conteudo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) 20px 20px;
+}
+.hero-topo { display: flex; align-items: center; gap: 12px; }
+.hero-logo { height: 52px; width: auto; }
+.hero-divisor { width: 1px; align-self: stretch; background: var(--ouro); opacity: 0.8; }
+.hero-marca {
+  color: var(--ouro);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.hero-saudacao { display: flex; align-items: center; gap: 16px; }
+.hero-saudacao p { margin: 0; color: #f5f1e6; font-size: 1rem; }
+.hero-saudacao h1 { margin: 2px 0 0; font-size: 2rem; line-height: 1.1; color: var(--ouro); }
+
+/* ---------- Próximo culto (faixa fina) ---------- */
+.culto-faixa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  background: #0f0e0a;
+  color: #f1ece0;
+  font-size: 0.9rem;
+}
+.culto-faixa-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.culto-faixa-rotulo { color: var(--ouro); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* ---------- Título da seção ---------- */
+.home-titulo { display: flex; align-items: center; gap: 14px; margin: 24px 0 18px; color: var(--ouro); }
+.home-titulo-linha { width: 1px; align-self: stretch; min-height: 38px; background: var(--ouro); opacity: 0.7; }
+.home-titulo h2 { margin: 0; font-size: 1.15rem; font-weight: 600; color: #fff; font-family: inherit; }
+.home-titulo p { margin: 2px 0 0; color: var(--texto2); font-size: 0.9rem; }
+
+/* ---------- Dois cartões principais ---------- */
+.acoes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 30px; }
+@media (max-width: 340px) { .acoes-grid { grid-template-columns: 1fr; } }
+.acao-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 20px 14px 16px;
+  border-radius: 22px;
+  border: 1px solid var(--ouro);
+  background: linear-gradient(160deg, #1d1a12 0%, #0b0b0b 55%);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(212, 175, 55, 0.08);
+}
+.acao-card h3 { margin: 0; font-size: 1.3rem; line-height: 1.15; color: #fff; }
+.acao-card p { margin: 0; flex: 1; font-size: 0.9rem; color: var(--texto2); }
+.acao-card button { width: 100%; }
+
+/* ---------- Caronas disponíveis ---------- */
+.caronas-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.caronas-cabecalho h2 { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 1.4rem; color: #fff; }
+.caronas-sub { margin: 0 0 16px; color: var(--texto2); font-size: 0.9rem; }
+.ver-todas {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--ouro);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ouro);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.carona-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  background: linear-gradient(160deg, #16140f, #0b0b0b);
+}
+.carona-divisor { width: 1px; align-self: stretch; background: rgba(212, 175, 55, 0.5); }
+.carona-info { flex: 1; min-width: 0; }
+.carona-nome { margin: 0 0 6px; font-size: 1.25rem; line-height: 1.15; color: #fff; }
+.carona-linha { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; color: #f1ece0; font-size: 0.9rem; }
+.carona-vagas { color: var(--ouro); font-weight: 600; }
+.carona-botao {
+  flex-shrink: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--ouro);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ouro);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+@media (max-width: 380px) {
+  .carona-card { flex-wrap: wrap; }
+  .carona-botao { width: 100%; }
+}
+
+/* ---------- Sem caronas ---------- */
+.sem-caronas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 26px 18px;
+  text-align: center;
+  border-radius: 18px;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  background: linear-gradient(160deg, #16140f, #0b0b0b);
+}
+.sem-caronas h3 { margin: 6px 0 0; font-size: 1.2rem; color: #fff; }
+.sem-caronas p { margin: 0 0 8px; color: var(--texto2); font-size: 0.92rem; }

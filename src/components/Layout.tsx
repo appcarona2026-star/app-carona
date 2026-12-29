@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import logo from '../assets/logo.jpg'
 import Versiculo from './Versiculo'
@@ -12,6 +12,8 @@ const classeAba = ({ isActive }: { isActive: boolean }) => 'menu-aba' + (isActiv
 // O painel do responsável agora fica dentro do Perfil, para o menu ter só 5 abas.
 export default function Layout(_props: { admin: boolean }) {
   const [foto, setFoto] = useState<string | null>(null)
+  const { pathname } = useLocation()
+  const naHome = pathname === '/'
 
   useEffect(() => {
     async function carregar() {
@@ -28,12 +30,14 @@ export default function Layout(_props: { admin: boolean }) {
   return (
     <div>
       <Versiculo />
+      {!naHome && (
       <header className="cabecalho">
         <img className="cabecalho-logo" src={logo} alt="Logo da Oak Church Global" />
         <span className="cabecalho-titulo">Oak Church Global</span>
         {foto && <img className="cabecalho-foto" src={foto} alt="Sua foto" />}
         <button className="cabecalho-sair" onClick={() => supabase.auth.signOut()}>Sair</button>
       </header>
+      )}
 
       <div className="conteudo">
         <Outlet />

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { juntar } from '../lib/endereco'
 import Button from '../components/Button'
@@ -54,6 +55,11 @@ export default function Caronas() {
   const [cultoId, setCultoId] = useState<string | null>(null)
   const cultos = useProximosCultos()
   const escolhido = cultoId === null ? (cultos[0]?.id ?? '') : cultoId
+
+  const location = useLocation()
+  useEffect(() => {
+    if ((location.state as { abrirForm?: boolean } | null)?.abrirForm) setMostrarForm(true)
+  }, [])
 
   async function carregar() {
     const { data, error } = await supabase

@@ -445,6 +445,16 @@ export default function Perfil() {
           <span style={{ fontWeight: 'var(--font-weight-bold)' }}>{ofertas}</span>
         </div>
       </Card>
+
+      <Button
+        variant="tertiary"
+        size="md"
+        fullWidth
+        onClick={() => supabase.auth.signOut()}
+        style={{ marginTop: 'var(--space-xl)' }}
+      >
+        Sair da conta
+      </Button>
     </main>
   )
 }
