@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { juntar } from '../lib/endereco'
@@ -15,6 +15,16 @@ import { mesmoBairro } from '../lib/bairro'
 import CampoCep from '../components/CampoCep'
 import SeletorCulto from '../components/SeletorCulto'
 import { descreverCulto, jaPassou, useProximosCultos } from '../lib/cultos'
+
+type Solicitacao = {
+  id: string
+  carona_id: string
+  passageiro_id: string
+  qtd_pessoas: number
+  mensagem: string | null
+  status: string
+  perfis: { nome: string; telefone: string } | null
+}
 
 type Carona = {
   id: string
@@ -52,14 +62,38 @@ export default function Caronas() {
   const [carregando, setCarregando] = useState(false)
   const [meuId, setMeuId] = useState<string | null>(null)
   const [meuBairro, setMeuBairro] = useState('')
+  const [solicitacoes, setSolicitacoes] = useState<Solicitacao[]>([])
+  const [painel, setPainel] = useState<string | null>(null)
+  const [qtdSol, setQtdSol] = useState(1)
+  const [msgSol, setMsgSol] = useState('')
+  const [agindo, setAgindo] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<{ tipo: 'success' | 'error'; texto: string } | null>(null)
+  const rolou = useRef(false)
   const [cultoId, setCultoId] = useState<string | null>(null)
   const cultos = useProximosCultos()
   const escolhido = cultoId === null ? (cultos[0]?.id ?? '') : cultoId
 
   const location = useLocation()
   useEffect(() => {
-    if ((location.state as { abrirForm?: boolean } | null)?.abrirForm) setMostrarForm(true)
+    const estado = location.state as { abrirForm?: boolean; solicitar?: string } | null
+    if (estado?.abrirForm) setMostrarForm(true)
+    if (estado?.solicitar) setPainel(estado.solicitar)
   }, [])
+
+  // vindo da tela inicial: leva até a carona escolhida
+  useEffect(() => {
+    const alvo = (location.state as { solicitar?: string } | null)?.solicitar
+    if (alvo && caronas.length > 0 && !rolou.current) {
+      rolou.current = true
+      document.getElementById(`carona-${alvo}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [caronas.length])
+
+  function mostrarAviso(tipo: 'success' | 'error', texto: string) {
+    setAviso({ tipo, texto })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    setTimeout(() => setAviso(null), 7000)
+  }
 
   async function carregar() {
     const { data, error } = await supabase
@@ -71,6 +105,52 @@ export default function Caronas() {
       const lista = data as unknown as Carona[]
       setCaronas(lista.filter((c) => !c.cultos || !jaPassou(c.cultos.data)))
     }
+
+    const { data: sols } = await supabase
+      .from('solicitacoes')
+      .select('id, carona_id, passageiro_id, qtd_pessoas, mensagem, status, perfis(nome, telefone)')
+      .in('status', ['pendente', 'aceita'])
+    setSolicitacoes((sols ?? []) as unknown as Solicitacao[])
+  }
+
+  async function enviarSolicitacao(c: Carona) {
+    setAgindo(c.id)
+    const { error } = await supabase.rpc('solicitar_vaga', { p_carona: c.id, p_qtd: qtdSol, p_msg: msgSol })
+    setAgindo(null)
+    if (error) {
+      mostrarAviso('error', error.message)
+      return
+    }
+    setPainel(null)
+    setMsgSol('')
+    setQtdSol(1)
+    mostrarAviso('success', 'Solicitação enviada. O motorista será avisado.')
+    carregar()
+  }
+
+  async function responder(s: Solicitacao, aceitar: boolean) {
+    if (!aceitar && !window.confirm('Recusar esta solicitação?')) return
+    setAgindo(s.id)
+    const { error } = await supabase.rpc('responder_solicitacao', { p_solic: s.id, p_aceitar: aceitar })
+    setAgindo(null)
+    if (error) {
+      mostrarAviso('error', error.message)
+      carregar()
+      return
+    }
+    mostrarAviso('success', aceitar ? 'Solicitação aceita. O passageiro foi avisado.' : 'Solicitação recusada.')
+    carregar()
+  }
+
+  async function cancelarSolicitacao(s: Solicitacao) {
+    if (!window.confirm('Cancelar a sua solicitação?')) return
+    const { error } = await supabase.rpc('cancelar_solicitacao', { p_solic: s.id })
+    if (error) {
+      mostrarAviso('error', error.message)
+      return
+    }
+    mostrarAviso('success', 'Solicitação cancelada.')
+    carregar()
   }
 
   useEffect(() => {
@@ -173,6 +253,12 @@ export default function Caronas() {
         </div>
       </section>
 
+      {aviso && (
+        <Alert type={aviso.tipo} title={aviso.tipo === 'error' ? 'Erro' : 'Sucesso'} style={{ marginBottom: 'var(--space-lg)' }}>
+          {aviso.texto}
+        </Alert>
+      )}
+
       {mostrarForm && (
         <Card variant="highlighted" style={{ marginBottom: 'var(--space-lg)' }}>
           <form onSubmit={publicar}>
@@ -271,8 +357,14 @@ export default function Caronas() {
             const minha = c.motorista_id === meuId
             const msg = encodeURIComponent(`Olá, ${nome}! Vi sua carona do ${c.bairro} às ${c.horario.slice(0, 5)} no app. Ainda tem vaga?`)
 
+            const minhaSolic = solicitacoes.find(
+              (s) => s.carona_id === c.id && s.passageiro_id === meuId,
+            )
+            const recebidas = minha ? solicitacoes.filter((s) => s.carona_id === c.id) : []
+
             return (
-              <Card key={c.id} variant="default">
+              <div key={c.id} id={`carona-${c.id}`}>
+              <Card variant="default">
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-md)', marginBottom: 'var(--space-md)' }}>
                   <Avatar initial={nome} size="md" />
                   <div style={{ flex: 1 }}>
@@ -305,6 +397,83 @@ export default function Caronas() {
                   </Alert>
                 )}
 
+                {!minha && minhaSolic && (
+                  <Alert type={minhaSolic.status === 'aceita' ? 'success' : 'info'} style={{ marginBottom: 'var(--space-md)' }}>
+                    {minhaSolic.status === 'aceita'
+                      ? `Vaga confirmada para ${minhaSolic.qtd_pessoas} ${minhaSolic.qtd_pessoas === 1 ? 'pessoa' : 'pessoas'}.`
+                      : 'Solicitação enviada. Aguardando a resposta do motorista.'}
+                  </Alert>
+                )}
+
+                {!minha && !minhaSolic && painel === c.id && (
+                  <div style={{ marginBottom: 'var(--space-md)' }}>
+                    <Input
+                      label="Quantas pessoas?"
+                      type="number"
+                      min={1}
+                      max={Math.max(c.vagas, 1)}
+                      value={qtdSol}
+                      onChange={(e) => setQtdSol(Number(e.target.value))}
+                      style={{ marginBottom: 'var(--space-md)' }}
+                    />
+                    <Input
+                      label="Mensagem para o motorista (opcional)"
+                      value={msgSol}
+                      onChange={(e) => setMsgSol(e.target.value)}
+                      placeholder="Ex: Estarei na esquina da praça"
+                      style={{ marginBottom: 'var(--space-md)' }}
+                    />
+                    <Button variant="primary" size="md" fullWidth isLoading={agindo === c.id} onClick={() => enviarSolicitacao(c)}>
+                      Enviar solicitação
+                    </Button>
+                  </div>
+                )}
+
+                {minha && recebidas.length > 0 && (
+                  <div style={{ marginBottom: 'var(--space-md)' }}>
+                    <div style={{ fontWeight: 'var(--font-weight-bold)', marginBottom: 'var(--space-sm)' }}>
+                      Solicitações ({recebidas.length})
+                    </div>
+                    {recebidas.map((s) => {
+                      const quem = capitalizarNome(s.perfis?.nome ?? 'Passageiro')
+                      const telP = (s.perfis?.telefone ?? '').replace(/\D/g, '')
+                      const msgP = encodeURIComponent(`Olá, ${quem}! Sobre a carona do ${c.bairro} às ${c.horario.slice(0, 5)}.`)
+                      return (
+                        <Card key={s.id} variant="default" style={{ marginBottom: 'var(--space-sm)' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-md)', marginBottom: 'var(--space-sm)' }}>
+                            <strong>{quem}</strong>
+                            <Chip label={`${s.qtd_pessoas} ${s.qtd_pessoas === 1 ? 'pessoa' : 'pessoas'}`} />
+                          </div>
+                          {s.mensagem && (
+                            <p style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-sm)' }}>
+                              “{s.mensagem}”
+                            </p>
+                          )}
+                          {s.status === 'pendente' ? (
+                            <div style={{ display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
+                              <Button variant="primary" size="sm" isLoading={agindo === s.id} onClick={() => responder(s, true)}>
+                                Aceitar
+                              </Button>
+                              <Button variant="secondary" size="sm" onClick={() => responder(s, false)}>
+                                Recusar
+                              </Button>
+                            </div>
+                          ) : (
+                            <div style={{ display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap', alignItems: 'center' }}>
+                              <Chip label="Confirmada" />
+                              {telP && (
+                                <Button variant="whatsapp" size="sm" onClick={() => window.open(`https://wa.me/55${telP}?text=${msgP}`, '_blank')}>
+                                  Falar no WhatsApp
+                                </Button>
+                              )}
+                            </div>
+                          )}
+                        </Card>
+                      )
+                    })}
+                  </div>
+                )}
+
                 <div style={{ display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
                   <Button
                     variant={aberto === c.id ? 'secondary' : 'tertiary'}
@@ -313,6 +482,28 @@ export default function Caronas() {
                   >
                     {aberto === c.id ? 'Ocultar' : 'Ver'} endereço
                   </Button>
+
+                  {!minha && !minhaSolic && c.vagas > 0 && (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => {
+                        setPainel(painel === c.id ? null : c.id)
+                        setQtdSol(1)
+                        setMsgSol('')
+                      }}
+                    >
+                      {painel === c.id ? 'Fechar' : 'Solicitar vaga'}
+                    </Button>
+                  )}
+
+                  {!minha && !minhaSolic && c.vagas === 0 && <Chip label="Lotada" />}
+
+                  {!minha && minhaSolic && (
+                    <Button variant="secondary" size="sm" onClick={() => cancelarSolicitacao(minhaSolic)}>
+                      Cancelar solicitação
+                    </Button>
+                  )}
 
                   {minha && (
                     <Button variant="secondary" size="sm" onClick={() => encerrar(c.id)}>
@@ -334,6 +525,7 @@ export default function Caronas() {
                   )}
                 </div>
               </Card>
+              </div>
             )
           })}
         </div>

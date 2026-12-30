@@ -1,0 +1,31 @@
+/* Sino de notificações */
+.sino {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  margin-left: auto;
+  border-radius: 14px;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  background: rgba(0, 0, 0, 0.55);
+  color: #f5f1e6;
+  cursor: pointer;
+}
+.sino-compacto { width: 38px; height: 38px; border-radius: 12px; margin-left: 0; }
+.sino-ponto {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--color-gold-primary, #d4af37);
+  color: #000;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}

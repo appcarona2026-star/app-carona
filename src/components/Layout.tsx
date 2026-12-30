@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import logo from '../assets/logo.jpg'
 import Versiculo from './Versiculo'
+import Sino from './Sino'
 import IconeCarro from './IconeCarro'
 import { IconeGrupo, IconePedir } from './Icones'
 import '../styles/ajustes-design.css'
@@ -34,6 +35,7 @@ export default function Layout(_props: { admin: boolean }) {
       <header className="cabecalho">
         <img className="cabecalho-logo" src={logo} alt="Logo da Oak Church Global" />
         <span className="cabecalho-titulo">Oak Church Global</span>
+        <Sino compacto />
         {foto && <img className="cabecalho-foto" src={foto} alt="Sua foto" />}
         <button className="cabecalho-sair" onClick={() => supabase.auth.signOut()}>Sair</button>
       </header>

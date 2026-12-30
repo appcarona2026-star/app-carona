@@ -6,6 +6,7 @@ import { capitalizarNome } from '../lib/texto'
 import Button from '../components/Button'
 import Avatar from '../components/Avatar'
 import InstalarApp from '../components/InstalarApp'
+import Sino from '../components/Sino'
 import IconeCarro from '../components/IconeCarro'
 import { IconeCalendario, IconeGrupo, IconePino, IconeRelogio } from '../components/Icones'
 import logoIgreja from '../assets/logo-carvalhos-256.png'
@@ -63,16 +64,6 @@ export default function Home() {
 
   const primeiroNome = nome ? nome.split(' ')[0] : 'Irmão(ã)'
 
-  function solicitar(c: CaronaResumo) {
-    const tel = (c.perfis?.telefone ?? '').replace(/\D/g, '')
-    if (!tel) return
-    const motorista = capitalizarNome(c.perfis?.nome ?? 'Motorista')
-    const msg = encodeURIComponent(
-      `Olá, ${motorista}! Vi sua carona do ${c.bairro} às ${c.horario.slice(0, 5)} no app e gostaria de uma vaga.`,
-    )
-    window.open(`https://wa.me/55${tel}?text=${msg}`, '_blank')
-  }
-
   return (
     <main className="home">
       {/* Cabeçalho com a foto da igreja */}
@@ -84,6 +75,7 @@ export default function Home() {
             <img className="hero-logo" src={logoIgreja} alt="Carvalhos de Justiça" />
             <span className="hero-divisor" />
             <span className="hero-marca">Oak Church Global</span>
+            <Sino />
           </div>
           <div className="hero-saudacao">
             <Avatar src={foto || undefined} initial={nome} size="lg" verified />
@@ -191,7 +183,7 @@ export default function Home() {
                       <span className="carona-vagas">{c.vagas} {c.vagas === 1 ? 'vaga' : 'vagas'}</span>
                     </div>
                   </div>
-                  <button className="carona-botao" onClick={() => (minha ? navigate('/caronas') : solicitar(c))}>
+                  <button className="carona-botao" onClick={() => navigate('/caronas', { state: minha ? undefined : { solicitar: c.id } })}>
                     {minha ? 'Ver detalhes' : 'Solicitar'}
                   </button>
                 </article>
