@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { juntar } from '../lib/endereco'
 import Button from '../components/Button'
@@ -74,6 +74,7 @@ export default function Caronas() {
   const escolhido = cultoId === null ? (cultos[0]?.id ?? '') : cultoId
 
   const location = useLocation()
+  const navigate = useNavigate()
   useEffect(() => {
     const estado = location.state as { abrirForm?: boolean; solicitar?: string } | null
     if (estado?.abrirForm) setMostrarForm(true)
@@ -251,6 +252,9 @@ export default function Caronas() {
             {mostrarForm ? '✕ Fechar' : '+ Oferecer'}
           </Button>
         </div>
+        <Button variant="secondary" size="sm" onClick={() => navigate('/ao-vivo')} style={{ marginTop: 'var(--space-md)' }}>
+          Caronas ao vivo (motoristas a caminho)
+        </Button>
       </section>
 
       {aviso && (

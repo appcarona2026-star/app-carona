@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import logo from '../assets/logo.jpg'
 import Versiculo from './Versiculo'
 import Sino from './Sino'
+import FaixaAoVivo from './FaixaAoVivo'
 import IconeCarro from './IconeCarro'
 import { IconeGrupo, IconePedir } from './Icones'
 import '../styles/ajustes-design.css'
@@ -40,6 +41,8 @@ export default function Layout(_props: { admin: boolean }) {
         <button className="cabecalho-sair" onClick={() => supabase.auth.signOut()}>Sair</button>
       </header>
       )}
+
+      <FaixaAoVivo />
 
       <div className="conteudo">
         <Outlet />

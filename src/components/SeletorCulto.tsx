@@ -6,10 +6,11 @@ type Props = {
   valor: string // id do culto, ou '' para "outro horário"
   onMudar: (id: string) => void
   rotulo?: string
+  semOutro?: boolean // esconde a opção "Outro horário"
 }
 
 /** Lista de cultos para a pessoa tocar no que vai. Some se não houver culto cadastrado. */
-export default function SeletorCulto({ cultos, valor, onMudar, rotulo = 'Para qual culto?' }: Props) {
+export default function SeletorCulto({ cultos, valor, onMudar, rotulo = 'Para qual culto?', semOutro = false }: Props) {
   if (cultos.length === 0) return null
 
   return (
@@ -28,15 +29,17 @@ export default function SeletorCulto({ cultos, valor, onMudar, rotulo = 'Para qu
             {c.titulo} · {descreverCulto(c)}
           </Button>
         ))}
-        <Button
-          type="button"
-          variant={valor === '' ? 'primary' : 'secondary'}
-          size="md"
-          fullWidth
-          onClick={() => onMudar('')}
-        >
-          Outro horário
-        </Button>
+        {!semOutro && (
+          <Button
+            type="button"
+            variant={valor === '' ? 'primary' : 'secondary'}
+            size="md"
+            fullWidth
+            onClick={() => onMudar('')}
+          >
+            Outro horário
+          </Button>
+        )}
       </div>
     </div>
   )

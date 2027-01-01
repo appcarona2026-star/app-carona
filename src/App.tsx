@@ -15,6 +15,7 @@ import Aprovacoes from './pages/Aprovacoes'
 import AdminCelulas from './pages/AdminCelulas'
 import AdminCultos from './pages/AdminCultos'
 import Notificacoes from './pages/Notificacoes'
+import AoVivo from './pages/AoVivo'
 
 type Estado = { aprovado: boolean; admin: boolean }
 
@@ -73,6 +74,7 @@ export default function App() {
         <Route path="/celulas" element={<Celulas />} />
         <Route path="/perfil" element={<Perfil />} />
         <Route path="/notificacoes" element={<Notificacoes />} />
+        <Route path="/ao-vivo" element={<AoVivo />} />
         {estado.admin && <Route path="/aprovacoes" element={<Aprovacoes />} />}
         {estado.admin && <Route path="/admin/celulas" element={<AdminCelulas />} />}
         {estado.admin && <Route path="/admin/cultos" element={<AdminCultos />} />}
